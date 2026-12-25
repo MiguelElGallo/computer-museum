@@ -1,5 +1,7 @@
 # Computer Museum
 
+**[Play the exhibit on GitHub Pages](https://miguelelgallo.github.io/computer-museum/)**
+
 A playable exhibit featuring the Atari 65XE, a 14-inch Sony Trinitron and a portable program recorder. The recorder takes the same compact cassette you could use for a mixtape.
 
 ![The 65XE, recorder and Sony television on the museum desk](docs/desk.webp)
@@ -54,6 +56,14 @@ npx playwright install chromium
 npm run smoke
 ```
 
-The smoke test opens the portable build with desktop and touch controls. It checks full and short timing, cancellation, WAV download, the Web Audio buffer, 3D controls, loading, flight, retry and reset. Set `MUSEUM_URL` to test an HTTP version on the mobile pass. Set `MUSEUM_SHOTS` to an external directory to capture screenshots. Use `npm run format` for the web sources.
+The smoke test opens the portable build with desktop and touch controls. It checks full and short timing, cancellation, WAV download, the Web Audio buffer, 3D controls, loading, flight, retry and reset. Set `MUSEUM_URL` to test an HTTP version on both passes. Set `MUSEUM_SHOTS` to an external directory to capture screenshots. Use `npm run format` for the web sources.
+
+## GitHub Pages
+
+The [Pages workflow](.github/workflows/pages.yml) runs the unit tests and builds the site on pull requests. Pushes to `main` also deploy `dist/`. The site uses relative asset URLs so the same build works under the project path or at a domain root.
+
+```sh
+MUSEUM_URL=https://miguelelgallo.github.io/computer-museum/ npm run smoke
+```
 
 See [Rebuild the models](docs/blender.md) for asset generation. Blender is optional for the browser build.
