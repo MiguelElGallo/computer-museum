@@ -378,7 +378,9 @@ if "portrait" in args:
     import timeline
 
     timeline._screen(tv, OUT / "atlas.png")
-    sc.frame_set(1)
+    # Show each game's title screen in the room picker. Entering the desk
+    # starts at power-on and plays the complete disk or tape sequence.
+    sc.frame_set({"atari": 184, "c64": 166, "amiga": 201}[machine])
     sc.render.resolution_x = 1100
     sc.render.resolution_y = 920
     sc.cycles.samples = 24

@@ -435,7 +435,7 @@ def disk(kind):
     """90 × 94 mm double-density disk with a shutter and write-protect tab."""
     info = {
         "system": ("2451A5", "21458A", "Workbench 1.3", "DF0:    SYSTEM"),
-        "game": ("C93429", "C32E22", "STAR RUN", "DF1:    GAME"),
+        "game": ("C93429", "C32E22", "SKYWAKE", "DF1:    GAME"),
         "spare": ("252833", "1C6492", "DATA", "3.5    DD"),
     }
     color, band, title, caption = info[kind]

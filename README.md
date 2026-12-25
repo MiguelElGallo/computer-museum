@@ -2,21 +2,27 @@
 
 **[Choose a room on GitHub Pages](https://miguelelgallo.github.io/computer-museum/)**
 
-Load the same game on three home computers. Each room has a 14-inch Sony Trinitron, a different storage setup and an original Blender model you can inspect in 3D.
+Load a game from cassette on an Atari 65XE, race on a Commodore 64 or take on a squadron of fighters on an Amiga 500. Each room has an original game, a 14-inch Sony Trinitron and a Blender model you can inspect in 3D.
 
 ![Three rooms with an Atari 65XE, a Commodore 64 and an Amiga 500](docs/rooms.webp)
 
-| Room | One click starts the sequence | Time to Star Run | Blender source |
-| --- | --- | --- | --- |
-| [01 · Atari 65XE](https://miguelelgallo.github.io/computer-museum/#atari) | **Load from tape** plays a compact cassette, the kind used for a mixtape. Listen for the prompt, the latch and three bursts of data. | 9.7 s | [Exhibit 01](blender/Exhibit%2001.blend) |
-| [02 · Commodore 64](https://miguelelgallo.github.io/computer-museum/#c64) | **Load from disk** inserts a 5¼-inch floppy into a 1541-II, locks the lever and types the load command. | 8.4 s | [Exhibit 02](blender/Exhibit%2002.blend) |
-| [03 · Amiga 500](https://miguelelgallo.github.io/computer-museum/#amiga) | **Boot & load game** starts a simulated Workbench desktop from the internal 3½-inch drive (DF0). The external drive (DF1) reads the game from a second disk. | 10.8 s | [Exhibit 03](blender/Exhibit%2003.blend) |
+| Room | Game | One click starts the sequence | Load time | Blender source |
+| --- | --- | --- | --- | --- |
+| [01 · Atari 65XE](https://miguelelgallo.github.io/computer-museum/#atari) | Star Run | **Load from tape** plays a compact cassette, the kind used for a mixtape. Listen for the prompt, the latch and three bursts of data. | 9.7 s | [Exhibit 01](blender/Exhibit%2001.blend) |
+| [02 · Commodore 64](https://miguelelgallo.github.io/computer-museum/#c64) | Coast 64 | **Load from disk** inserts a 5¼-inch floppy into a 1541-II, locks the lever and types the load command. | 8.4 s | [Exhibit 02](blender/Exhibit%2002.blend) |
+| [03 · Amiga 500](https://miguelelgallo.github.io/computer-museum/#amiga) | Skywake | **Boot & load game** starts a simulated Workbench desktop from the internal 3½-inch drive (DF0). The external drive (DF1) reads the game from a second disk. | 10.8 s | [Exhibit 03](blender/Exhibit%2003.blend) |
 
-Hold **Space**, **↑** or the screen to fly up. Release to descend. Fly through the gaps between the towers. Press again after a crash to retry. Reset the computer to start over, or use **All rooms** to switch machines.
+## How to play
+
+- **Star Run** — Hold **Space**, **↑** or the screen to climb. Release to descend. Fly through the gaps between the towers.
+- **Coast 64** — Press **Space** to start and hold it to boost. Steer with **←** and **→**. On a touchscreen, tap or hold either side to steer. Hold the center to boost straight ahead. Dodge traffic and reach each checkpoint before time runs out.
+- **Skywake** — Hold **Space**, **↑** or the screen to climb. Release to descend. Your ship fires automatically. You have three shields to survive eight waves and a final boss.
+
+Press again to retry. Opening the storage view, 3D view or exhibit notes pauses gameplay. Reset the computer to repeat the load, or choose **All rooms** to switch machines.
 
 ## Open the exhibit
 
-The portable build is a single HTML file with the models, images, typefaces, game and sound generator embedded. Open `dist/Computer Museum.html` in a browser after building. You can copy that file to another computer. The separate `dist/Star Run.wav` is the sound of one complete Atari load.
+The portable build is a single HTML file with the models, images, typefaces, three games and audio embedded. Open `dist/Computer Museum.html` in a browser after building. You can copy that file to another computer. The separate `dist/Star Run.wav` is the sound of one complete Atari load.
 
 To build from a fresh checkout, use Node 22.12+ or a recent Node 24 or 26 release.
 
@@ -32,17 +38,17 @@ For development, run `npm run dev` and open the local address it prints. The ord
 | Desk | Start the load or click the glass to move closer. |
 | Cassette | Press Play on the recorder. Watch the two hubs turn at different speeds. |
 | Drive / Drives | Watch the disks slide in. On the Amiga, follow the activity light from the keyboard to the external drive. |
-| Screen | Play *Star Run*. Keyboard and pointer controls work in the desk view too. |
+| Screen | Play the room’s game. Keyboard and pointer controls work in the desk view too. |
 | 3D view | Drag to rotate, scroll or pinch to zoom, and right-drag to pan. Requires WebGL 2. |
 
-**Exhibit notes** has a WAV download for each machine. In the Atari room you can select the original 20-second leader to extend the total wait to 28.45 seconds. Both tape modes transmit the records at 600 baud. Mute silences the speaker without changing the decoding process.
+Open **Exhibit notes** to download the loading sounds for each machine as a WAV file. In the Atari room you can select the original 20-second leader to extend the total wait to 28.45 seconds. Both tape modes transmit the records at 600 baud. Mute silences the speaker without changing the decoding process.
 
 ## How the exhibit works
 
 - The default camera views use Blender Cycles renders. Blender exports the coordinates of the curved tube, reels and Play key so that the live display and the transport line up with the hardware. The separate Three.js viewer loads the same geometry from the [Atari](public/exhibit.glb), [C64](public/c64.glb) or [Amiga](public/amiga.glb) model.
-- The recorder synthesizes a mono listening mix with a prompt, mechanical sounds, motor, TV speaker and cassette tones. The browser decodes the waveform and verifies every record before passing the bytes to the game. The [signal notes](docs/tape.md) describe the two audio paths, record layout, shortened leader and tests.
-- The Commodore machines read data and verify checksums on virtual floppy disks. The [disk notes](docs/floppy.md) cover drive mechanics, sector layouts and the two-stage Amiga sequence.
-- *Star Run* is an original game. Its 240-byte payload supplies the ship artwork, palette and obstacle course. JavaScript supplies the runtime. The startup screens and loading times are illustrative. The app runs without the original operating systems and cannot boot arbitrary programs.
+- The Atari recorder synthesizes the prompt, keys, motor, TV speaker and cassette tones. The browser decodes the waveform and verifies every record. The 240 bytes supply the ship, palette and course for *Star Run*. The [signal notes](docs/tape.md) describe the two audio paths, record layout, shortened leader and tests.
+- The Commodore machines read game data from virtual floppy disks and verify each sector. Compare the chunky road markings and engine tone in *Coast 64* with the scrolling landscape and sampled stereo sound in *Skywake*. The [disk notes](docs/floppy.md) explain the two loading sequences and the graphics and sound limits each game follows.
+- JavaScript runs all three games. The startup screens and loading times are illustrative. The exhibit uses selected hardware constraints without emulating the original CPUs or operating systems. It cannot boot arbitrary programs.
 - Each editable Blender scene includes its own 17-second demonstration. In Blender, use camera view and Material Preview or Rendered shading, then play the timeline from frame 1. Camera markers cut between the desk, storage device and game. The screen frames and sound are packed into the file. The interactive game lives in the browser.
 
 ## Hardware references
@@ -64,7 +70,7 @@ npx playwright install chromium
 npm run smoke
 ```
 
-The smoke test opens the portable build with desktop and touch controls. It checks full and short timing, cancellation, WAV download, the Web Audio buffer, 3D controls, loading, flight, retry and reset. Set `MUSEUM_ALL_3D=1` to exercise WebGL in all three rooms. Set `MUSEUM_URL` to test an HTTP version on both passes. Set `MUSEUM_SHOTS` to an external directory to capture screenshots. Use `npm run format` for the web sources.
+The smoke test opens the portable build with desktop and touch controls. It checks full and short timing, cancellation, WAV download, the Web Audio buffer, 3D controls, loading, gameplay, retry and reset. Set `MUSEUM_ALL_3D=1` to exercise WebGL in all three rooms. Set `MUSEUM_URL` to test an HTTP version on both passes. Set `MUSEUM_SHOTS` to an external directory to capture screenshots. Use `npm run format` for the web sources.
 
 ## GitHub Pages
 

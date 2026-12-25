@@ -20,6 +20,7 @@ const data = (name, mime) =>
 const files = {};
 for (const name of readdirSync('public')) {
   if (name.endsWith('.webp')) files[name] = data(name, 'image/webp');
+  if (name.endsWith('.pcm')) files[name] = data(name, 'application/octet-stream');
   if (name.endsWith('.glb')) files[name] = data(name, 'model/gltf-binary');
 }
 const licenses = readFileSync('public/third-party.txt', 'utf8');

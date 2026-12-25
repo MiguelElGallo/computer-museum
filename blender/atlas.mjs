@@ -2,11 +2,12 @@
 import fs from 'node:fs';
 import { createFloppy } from '../src/floppy.js';
 import { chromium } from 'playwright';
-import { payload } from '../src/game.js';
+import { games } from '../src/games.js';
 import { createTape, encodeWav } from '../src/tape.js';
 const job = process.env.JOB;
 if (!job) throw Error('Set JOB to an external scratch directory');
 const machine = process.argv[2] || 'atari';
+const { payload } = games[machine];
 const tape = machine === 'atari' ? createTape(payload) : createFloppy(machine, payload);
 const out = job + '/renders' + (machine === 'atari' ? '' : '/' + machine);
 fs.mkdirSync(out, { recursive: true });
@@ -14,10 +15,17 @@ fs.writeFileSync(machine === 'atari' ? job + '/star-run.wav' : out + '/drive.wav
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
-  await page.goto(process.env.MUSEUM_URL || 'http://127.0.0.1:5185/');
+  // Keep the game modules on the development origin without attaching
+  // its live-reload client to this long-running capture.
+  await page.route('**/atlas.html', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><body data-view="desk"></body>' }),
+  );
+  await page.goto(new URL('atlas.html', process.env.MUSEUM_URL || 'http://127.0.0.1:5185/').href);
   const atlas = await page.evaluate(async (machine) => {
     const { createDisplay } = await import('/src/display.js');
-    const { createGame, payload } = await import('/src/game.js');
+    const { games } = await import('/src/games.js');
+    const { createGame, payload } = games[machine];
+    const { createArcadeAudio, loadMusic } = await import('/src/arcade-audio.js');
     const { createTape } = await import('/src/tape.js');
     const { createFloppy } = await import('/src/floppy.js');
     const tape = machine === 'atari' ? createTape(payload) : createFloppy(machine, payload);
@@ -25,7 +33,11 @@ try {
     glass.width = 960;
     glass.height = 720;
     const display = createDisplay(glass, machine);
-    const game = createGame(display.game, tape.decode());
+    const cues = [];
+    let clock = 0;
+    const game = createGame(display.game, tape.decode(), (type, value) =>
+      cues.push({ time: clock, type, value }),
+    );
     const atlas = document.createElement('canvas');
     atlas.width = 320 * 16;
     atlas.height = 240 * 16;
@@ -34,16 +46,48 @@ try {
       const t = i / 15 - 2;
       const mode = t < 0 ? 'ready' : t < tape.duration ? 'loading' : 'game';
       if (mode === 'game') {
-        const fly = t - tape.duration - 1.6;
+        clock = t - tape.duration;
+        const fly = clock - 1.6;
         game.update(1 / 15, fly >= 0 && fly % 0.8 < 0.4);
         game.render();
       }
       display.draw(mode, t, tape, (1000 * i) / 15);
       ctx.drawImage(glass, 320 * (i % 16), 240 * Math.floor(i / 16), 320, 240);
     }
-    return atlas.toDataURL('image/png').split(',')[1];
+    const png = atlas.toDataURL('image/png').split(',')[1];
+    if (machine === 'atari') return { png };
+    // Render the live Web Audio voices offline on the same timeline as the screen.
+    const duration = 15 - tape.duration;
+    const offline = new OfflineAudioContext(1, Math.round(duration * 48000), 48000);
+    const audio = createArcadeAudio(
+      offline,
+      offline.destination,
+      machine,
+      machine === 'amiga' ? await loadMusic() : null,
+    );
+    const times = new Map();
+    for (const cue of cues) {
+      if (cue.time >= duration - 0.005) continue;
+      if (!times.has(cue.time)) times.set(cue.time, []);
+      times.get(cue.time).push(cue);
+    }
+    for (const [at, list] of times) {
+      offline.suspend(at).then(() => {
+        for (const cue of list) audio.fx(cue.type, cue.value);
+        offline.resume();
+      });
+    }
+    const rendered = await offline.startRendering();
+    return { png, pcm: Array.from(rendered.getChannelData(0)) };
   }, machine);
-  fs.writeFileSync(out + '/atlas.png', Buffer.from(atlas, 'base64'));
+  fs.writeFileSync(out + '/atlas.png', Buffer.from(atlas.png, 'base64'));
+  if (atlas.pcm) {
+    const pcm = new Float32Array(tape.pcm.length + atlas.pcm.length);
+    pcm.set(tape.pcm);
+    pcm.set(atlas.pcm, tape.pcm.length);
+    for (let i = 1; i <= 1800; i++) pcm[pcm.length - i] *= i / 1800;
+    fs.writeFileSync(out + '/drive.wav', encodeWav({ pcm, sampleRate: 48000 }));
+  }
 } finally {
   await browser.close();
 }

@@ -25,7 +25,7 @@ const AMIGA = {
 const system = {
   title: 'Workbench 1.3',
   colors: ['#0055aa', '#ffffff', '#080818', '#ff8800'],
-  path: 'DF1:Star Run',
+  path: 'DF1:Skywake',
 };
 
 function checksum(sector) {
@@ -85,7 +85,7 @@ function readDisk(layout, disk, kind) {
   return result;
 }
 
-const command = 'LOAD"STAR RUN",8,1';
+const command = 'LOAD"COAST 64",8,1';
 const typeAt = (i) => 1.06 + i * 0.111 + Math.sin(i * 4) * 0.019;
 const runAt = (i) => 7.52 + i * 0.122;
 const osInsertion = 0.9,
@@ -105,7 +105,7 @@ function status(layout, t) {
     return { phase, label, drive, os, game, active, block, fraction };
   }
   if (t >= layout.end) return show('done', 'Loaded');
-  if (t >= layout.run) return show('run', 'Starting Star Run');
+  if (t >= layout.run) return show('run', amiga ? 'Starting Skywake' : 'Starting Coast 64');
   if (t >= layout.read) return show('data', drive + ' Reading ' + block + ' / ' + layout.data.length);
   if (t >= layout.seek) return show('seek', drive + ' Seeking');
   if (amiga) {
@@ -355,7 +355,7 @@ function basic(ctx, t) {
       box(ctx, ink, 60 + count * 21, 74 + row * 23, 21, 23);
   }
   type(6, command, typeAt);
-  if (t >= C64.seek) line(8, 'SEARCHING FOR STAR RUN');
+  if (t >= C64.seek) line(8, 'SEARCHING FOR COAST 64');
   if (t >= C64.read) line(9, 'LOADING');
   if (t >= C64.run) {
     line(10, 'READY.');
@@ -397,7 +397,7 @@ function workbench(ctx, t, media) {
       box(ctx, blue, 467, 200, 26, 21);
     }
     text(ctx, title, 324, 513, blue, 24, 4);
-    text(ctx, t < 0 ? 'Inserting disk' : 'Reading DF0:', 370, 574, black, 20);
+    text(ctx, t < 0 ? 'Insert disk' : 'Reading DF0:', 370, 574, black, 20);
     return;
   }
   box(ctx, blue, 0, 0, 960, 720);
@@ -413,7 +413,7 @@ function workbench(ctx, t, media) {
   }
   if (t >= AMIGA.read) {
     diskIcon(ctx, 746, 346, 7, colors, true);
-    text(ctx, 'Star Run', 739, 471, white);
+    text(ctx, 'Skywake', 739, 471, white);
   }
   // Requester with the four-color palette and window gadgets of early Workbench.
   box(ctx, black, 98, 212, 576, 265);
@@ -422,7 +422,7 @@ function workbench(ctx, t, media) {
   box(ctx, white, 100, 250, 556, 209);
   box(ctx, white, 105, 217, 24, 25);
   box(ctx, blue, 110, 222, 14, 15);
-  text(ctx, booting ? 'Workbench' : 'Star Run', 150, 218, white, 18);
+  text(ctx, booting ? 'Workbench' : 'Skywake', 150, 218, white, 18);
   for (let j = 0; j < 4; j++) box(ctx, white, 339, 218 + j * 6, 262, 3);
   box(ctx, white, 615, 217, 35, 24);
   box(ctx, blue, 619, 220, 19, 13);
@@ -438,8 +438,8 @@ function workbench(ctx, t, media) {
         : t < AMIGA.read
           ? 'Reading disk'
           : t < AMIGA.run
-            ? 'Loading Star Run'
-            : 'Starting Star Run';
+            ? 'Loading Skywake'
+            : 'Starting Skywake';
   text(ctx, booting ? 'DF0:Workbench' : path, 126, 285, blue, 21);
   text(ctx, message, 126, 338, black, 20);
   box(ctx, black, 126, 390, 502, 37);
