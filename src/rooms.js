@@ -2,6 +2,7 @@ import { asset } from './asset.js';
 import regions from './motion.json';
 import c64Views from './c64-angles.json';
 import amigaViews from './amiga-angles.json';
+import dtkViews from './dtk-angles.json';
 
 export const rooms = {
   atari: {
@@ -22,6 +23,7 @@ export const rooms = {
   c64: {
     name: 'Commodore 64',
     title: 'Coast 64',
+    directional: true,
     short: 'C64',
     year: 1982,
     spec: '8-bit home computer',
@@ -55,11 +57,32 @@ export const rooms = {
     ],
     views: amigaViews,
   },
+  dtk: {
+    name: 'DTK Tech-1230',
+    title: 'Volt',
+    directional: true,
+    short: 'DTK',
+    year: 1989,
+    spec: '80286 · 12 MHz',
+    medium: 'hard drive',
+    icon: 'hdd',
+    angle: 'Case',
+    detail: '40 MB hard drive',
+    action: 'Boot from HDD',
+    desk: 'DTK Tech-1230 desktop with an RGB monitor and a 101-key keyboard',
+    play: 'Enhanced color monitor connected to the DTK Tech-1230',
+    deck: 'DTK front panel with keyboard lock, hard-drive lamp, Turbo and Reset switches',
+    cuts: [
+      [1.5, 'desk'],
+      [3.2, 'play'],
+    ],
+    views: dtkViews,
+  },
 };
 export function prepareViews(machine) {
   const keys = ['desk', 'deck', 'play'];
   if (machine === 'atari') keys.push('pressed');
-  else keys.push('desk-loaded', 'deck-loaded');
+  else if (machine !== 'dtk') keys.push('desk-loaded', 'deck-loaded');
   if (machine === 'amiga') keys.push('desk-boot', 'deck-boot');
   keys.push(...Object.keys(regions[machine] || {}));
   const prefix = machine === 'atari' ? '' : machine + '-';

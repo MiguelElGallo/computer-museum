@@ -2,9 +2,8 @@ import { asset } from './asset.js';
 import './style.css';
 import './gallery.css';
 import { rooms, prepareViews, createTransport } from './rooms.js';
-import { createFloppy } from './floppy.js';
-import { createTape, encodeWav } from './tape.js';
-import { games } from './games.js';
+import { encodeWav } from './tape.js';
+import { games, createMedia } from './games.js';
 import { loadMusic } from './arcade-audio.js';
 import { createDisplay, fittings } from './display.js';
 import { createSound } from './sound.js';
@@ -109,6 +108,7 @@ function route() {
   ))
     use.setAttribute('href', '#i-' + room.icon);
   for (const name of Object.keys(rooms)) $('#notes-' + name).hidden = name !== machine;
+  glass.setAttribute('aria-label', room.play || 'Sony Trinitron display');
   display = createDisplay(glass, machine);
   display.draw('ready', 0, null, 0);
   deck.room(room.views);
@@ -129,7 +129,7 @@ function picture(view) {
   return view;
 }
 function showPhoto() {
-  const animate = driveState && camera === 'deck' && !reduced.matches;
+  const animate = room.medium === 'disk' && driveState && camera === 'deck' && !reduced.matches;
   transport(machine, animate ? preloads : null, elapsed);
   if (camera === 'orbit') return;
   const next = preloads[picture(camera)];
@@ -160,6 +160,8 @@ function updateLabels() {
   $('#piano').disabled = mode !== 'ready';
   if (mode === 'game' && camera === 'deck') {
     $('#gameTools .hint').textContent = 'Choose Screen to play ' + room.title;
+  } else if (machine === 'dtk') {
+    $('#gameTools .hint').innerHTML = 'Move with <kbd>←</kbd> <kbd>→</kbd> or touch either side';
   } else if (machine === 'c64') {
     $('#gameTools .hint').innerHTML = 'Steer with <kbd>←</kbd> <kbd>→</kbd> or touch either side';
   } else if (machine === 'amiga') {
@@ -252,9 +254,7 @@ function ready() {
 }
 
 function chosenMedia() {
-  const { payload } = games[machine];
-  if (machine !== 'atari') return createFloppy(machine, payload);
-  return createTape(payload, { fullLeader: $('#timing').checked });
+  return createMedia(machine, { fullLeader: $('#timing').checked });
 }
 
 async function start() {
@@ -313,8 +313,8 @@ function loading() {
       announce(
         room.title +
           ' loaded. ' +
-          (machine === 'c64'
-            ? 'Space to start. Steer with left and right or touch either side.'
+          (room.directional
+            ? 'Space to start. Move with left and right or touch either side.'
             : 'Hold Space, the up arrow, or the screen to rise. Release to descend.'),
       );
     } catch {
@@ -353,7 +353,7 @@ function frame(now) {
       announce(
         game.state === 'flying'
           ? 'Playing ' + room.title
-          : (game.state === 'clear' ? 'Sky clear. ' : 'Game over. ') +
+          : (game.state === 'clear' ? 'You win. ' : 'Game over. ') +
               'Score ' +
               game.score +
               '. Press to play again.',
@@ -443,7 +443,7 @@ window.addEventListener('keydown', (e) => {
     else if (camera !== 'desk') setView('desk');
     return;
   }
-  if (mode === 'game' && machine === 'c64' && ['ArrowLeft', 'ArrowRight'].includes(e.code)) {
+  if (mode === 'game' && room.directional && ['ArrowLeft', 'ArrowRight'].includes(e.code)) {
     e.preventDefault();
     if (e.code === 'ArrowLeft') steerLeft = true;
     else steerRight = true;
@@ -485,7 +485,7 @@ document.addEventListener('visibilitychange', () => {
   } else void audio.resume();
 });
 function steer(e) {
-  if (!finger || machine !== 'c64') return;
+  if (!finger || !room?.directional) return;
   const r = glass.getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width;
   touchAxis = x < 0.42 ? -1 : x > 0.58 ? 1 : 0;

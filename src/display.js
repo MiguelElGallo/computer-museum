@@ -1,4 +1,5 @@
 import atariMaps from './angles.json';
+import { drawHdd } from './hdd.js';
 import { drawFloppy } from './floppy.js';
 
 // A plane through four projected corners, using CSS's column-major convention.
@@ -202,6 +203,8 @@ export function createDisplay(canvas, machine = 'atari') {
       ctx.fillStyle = '#050513';
       ctx.fillRect(0, 0, 960, 720);
       ctx.drawImage(game, 0, 23, 960, 674);
+    } else if (machine === 'dtk') {
+      drawHdd(ctx, mode === 'ready' ? (cursor ? -1 : -2) : time);
     } else if (machine !== 'atari') {
       drawFloppy(ctx, machine, mode === 'ready' ? (cursor ? -1 : -2) : time, tape);
     } else {

@@ -51,9 +51,14 @@ if sys.platform == "darwin":
     if any(d.use for d in prefs.devices):
         sc.cycles.device = "GPU"
 
-tv = group("Sony • 14 inch Trinitron", trinitron.build, (0.003, 0.067, 0.017), 0.014)
-machine = next((name for name in ("c64", "amiga") if name in args), "atari")
+machine = next((name for name in ("c64", "amiga", "dtk") if name in args), "atari")
 disk_room = machine != "atari"
+if machine == "dtk":
+    import dtk
+
+    tv = dtk.build()
+else:
+    tv = group("Sony • 14 inch Trinitron", trinitron.build, (0.003, 0.067, 0.017), 0.014)
 if disk_room:
     import importlib
 
@@ -61,12 +66,16 @@ if disk_room:
 
     OUT = OUT / machine
     OUT.mkdir(exist_ok=True, parents=True)
-    importlib.import_module(machine).build()
+    if machine != "dtk":
+        importlib.import_module(machine).build()
 else:
     xe = group("Atari • 65XE", atari.build, (-0.056, -0.146, 0), 0.018)
     player = group("Program recorder", recorder.build, (0.222, -0.086, 0), -0.115)
     tape = group(
-        "Spare compact cassette", lambda: recorder.cassette(False), (0.207, -0.232, 0), 0.18
+        "Spare compact cassette",
+        lambda: recorder.cassette(False),
+        (0.207, -0.232, 0),
+        0.18,
     )
 bpy.context.view_layer.update()
 
@@ -256,14 +265,27 @@ def timber():
 def rig():
     box("Walnut", (0, -0.6, -0.026), (12, 2.38, 0.052), timber(), 0.009)
     wall = mat(
-        "Mineral paint", {"amiga": "173335", "c64": "332842", "atari": "142123"}[machine], 0.85
+        "Mineral paint",
+        {"dtk": "18243b", "amiga": "173335", "c64": "332842", "atari": "142123"}[machine],
+        0.85,
     )
     box("Backdrop", (0, 0.615, 0.54), (12, 0.03, 2.6), wall)
-    box("Backing", (0, 0.592, 0.023), (12, 0.018, 0.046), mat("Skirting", "1e2524"), 0.004)
+    box(
+        "Backing",
+        (0, 0.592, 0.023),
+        (12, 0.018, 0.046),
+        mat("Skirting", "1e2524"),
+        0.004,
+    )
     sc.world = bpy.data.worlds.new("Studio")
     if bpy.app.version < (5, 0, 0):
         sc.world.use_nodes = True
-    sc.world.node_tree.nodes.get("Background").inputs[0].default_value = (0.084, 0.108, 0.16, 1)
+    sc.world.node_tree.nodes.get("Background").inputs[0].default_value = (
+        0.084,
+        0.108,
+        0.16,
+        1,
+    )
 
     def light(name, pos, target, power, size, tint, width=None):
         data = bpy.data.lights.new(name, "AREA")
@@ -285,7 +307,12 @@ def rig():
         (0, 0, 0.07),
         14,
         0.23,
-        {"amiga": (0.48, 0.83, 1), "c64": (0.79, 0.46, 1), "atari": (1, 0.61, 0.32)}[machine],
+        {
+            "dtk": (0.36, 0.59, 1),
+            "amiga": (0.48, 0.83, 1),
+            "c64": (0.79, 0.46, 1),
+            "atari": (1, 0.61, 0.32),
+        }[machine],
         0.39,
     )
     light("Fill", (0.45, -0.58, 0.42), (0, 0, 0.06), 3.1, 0.46, (0.57, 0.73, 1))
@@ -295,12 +322,21 @@ def rig():
         (-0.25, 0.60, 0.25),
         1.8,
         0.36,
-        {"amiga": (0.27, 0.96, 0.78), "c64": (0.45, 0.3, 0.95), "atari": (0.38, 0.67, 0.91)}[
-            machine
-        ],
+        {
+            "dtk": (0.32, 0.54, 1),
+            "amiga": (0.27, 0.96, 0.78),
+            "c64": (0.45, 0.3, 0.95),
+            "atari": (0.38, 0.67, 0.91),
+        }[machine],
     )
     light(
-        "CRT spill", (-0.012, 0.013, 0.157), (0, -0.25, 0.065), 0.46, 0.241, (0.095, 0.27, 1), 0.18
+        "CRT spill",
+        (0, -0.024, 0.344) if machine == "dtk" else (-0.012, 0.013, 0.157),
+        (0, -0.25, 0.065),
+        0.46,
+        0.241,
+        (0.095, 0.27, 1),
+        0.18,
     )
 
 
@@ -320,7 +356,7 @@ def view(which):
         "play": ((-0.01, -0.83, 0.233), (-0.014, 0.018, 0.193), 56, 0, 0.0),
     }
     if disk_room:
-        settings.update(floppy_room.cameras(machine))
+        settings.update(dtk.cameras if machine == "dtk" else floppy_room.cameras(machine))
     loc, aim, cam.lens, cam.shift_x, cam.shift_y = settings[which]
     # Overscan keeps the composition intact on wide monitors.
     overscan = sc.render.resolution_x / sc.render.resolution_y / 1.6
@@ -358,7 +394,7 @@ def view(which):
         "crt": [[corner(i / 16, z) for i in range(-16, 17)] for z in [1, -1]],
     }
     if disk_room:
-        mapping.update(floppy_room.anchors(machine, xy))
+        mapping.update(dtk.anchors(xy) if machine == "dtk" else floppy_room.anchors(machine, xy))
         return mapping
     mapping.update(
         {
@@ -380,12 +416,15 @@ if "portrait" in args:
     timeline._screen(tv, OUT / "atlas.png")
     # Show each game's title screen in the room picker. Entering the desk
     # starts at power-on and plays the complete disk or tape sequence.
-    sc.frame_set({"atari": 184, "c64": 166, "amiga": 201}[machine])
+    sc.frame_set({"atari": 184, "c64": 166, "amiga": 201, "dtk": 159}[machine])
     sc.render.resolution_x = 1100
     sc.render.resolution_y = 920
     sc.cycles.samples = 24
     camera.location = (0.4, -1.15, 0.70)
     target = Vector((0.008, -0.03, 0.108))
+    if machine == "dtk":
+        camera.location = (0.47, -1.32, 0.69)
+        target = Vector((0, -0.04, 0.20))
     camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
     cam.lens = 49
     path = OUT / "portrait.png"
