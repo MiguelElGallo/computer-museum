@@ -38,7 +38,7 @@ const photos = {
 const preloads = {};
 for (const view in photos) {
   preloads[view] = new Image();
-  preloads[view].src = window.museumFiles?.[view] ?? '/' + view + '.webp';
+  preloads[view].src = window.museumFiles?.[view] ?? new URL(view + '.webp', document.baseURI).href;
 }
 function announce(text) {
   $('#status').textContent = text;

@@ -21,13 +21,16 @@ async function exercise(phone) {
       : { viewport: { width: 1440, height: 900 } },
   );
   page.setDefaultTimeout(15000);
-  const target = phone ? process.env.MUSEUM_URL || portable : portable;
+  const target = process.env.MUSEUM_URL || portable;
   page.on('pageerror', (err) => {
     errors.push(err.message);
     console.error(err.message.slice(0, 200));
   });
   page.on('console', (e) => {
     if (e.type() === 'error') console.error(e.text().slice(0, 200));
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 400) errors.push(response.status() + ' ' + response.url().slice(0, 250));
   });
   if (target === portable)
     page.on('request', (req) => {
