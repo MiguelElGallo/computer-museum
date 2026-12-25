@@ -41,7 +41,11 @@ For development, run `npm run dev` and open the local address it prints. The ord
 | Screen | Play the room’s game. Keyboard and pointer controls work in the desk view too. |
 | 3D view | Drag to rotate, scroll or pinch to zoom, and right-drag to pan. Requires WebGL 2. |
 
-Open **Exhibit notes** to download the loading sounds for each machine as a WAV file. In the Atari room you can select the original 20-second leader to extend the total wait to 28.45 seconds. Both tape modes transmit the records at 600 baud. Mute silences the speaker without changing the decoding process.
+Open **Exhibit notes** to download the loading sounds for each machine as a WAV file. Tap **Test sound** to play two short tones through the same speaker connection the game uses. The Atari and C64 title screens wait quietly for you to start playing. If audio is interrupted, return to the tab and tap **Tap to resume sound**. On iPad, check media volume, Silent Mode and the selected audio output in Control Center.
+
+The museum requests [media playback](https://developer.mozilla.org/en-US/docs/Web/API/AudioSession/type) in supporting browsers. This can pause another app’s music. Muting the museum or leaving a room releases this request.
+
+In the Atari room you can select the original 20-second leader to extend the total wait to 28.45 seconds. Both tape modes transmit the records at 600 baud. Mute silences the speaker without changing the decoding process.
 
 ## How the exhibit works
 
@@ -71,6 +75,15 @@ npm run smoke
 ```
 
 The smoke test opens the portable build with desktop and touch controls. It checks full and short timing, cancellation, WAV download, the Web Audio buffer, 3D controls, loading, gameplay, retry and reset. Set `MUSEUM_ALL_3D=1` to exercise WebGL in all three rooms. Set `MUSEUM_URL` to test an HTTP version on both passes. Set `MUSEUM_SHOTS` to an external directory to capture screenshots. Use `npm run format` for the web sources.
+
+To check the final audio signal in an iPad-sized touch browser, serve the site with `npm run dev` and use the local URL it prints. Run the following in a second terminal.
+
+```sh
+npx playwright install webkit
+MUSEUM_INTERRUPT=1 node tests/ipad-audio.mjs
+```
+
+Set `MUSEUM_URL` to change the target or `MUSEUM_BROWSER=chromium` to use Chromium. These tests measure sound after the volume control, including recovery after a forced suspension. Only a physical iPad can confirm how iPadOS routes that sound to speakers or headphones.
 
 ## GitHub Pages
 

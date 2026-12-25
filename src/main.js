@@ -18,7 +18,9 @@ const body = document.body,
 let display, machine, room, preloads, driveState, cuts, photo;
 const deck = fittings(scene, glass, all('#reels canvas'), $('#piano'));
 const transport = createTransport(scene);
-const audio = createSound();
+const audio = createSound((blocked) => {
+  $('#resumeAudio').hidden = !blocked;
+});
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const notes = $('dialog');
 let camera = 'desk',
@@ -299,7 +301,7 @@ function loading() {
     }[phase];
   while (automatic && cuts.length && elapsed >= cuts[0][0]) setView(cuts.shift()[1]);
   if (phase === 'done') {
-    audio.stop();
+    audio.finishLoad();
     try {
       game = games[machine].createGame(display.game, tape.decode(), audio.fx);
       audio.arcade(machine, song);
@@ -395,7 +397,15 @@ $('#sound').onclick = () => {
 };
 $('#info').onclick = () => {
   resetInput();
+  $('#testResult').textContent = '';
+  $('#testSound span').textContent = audio.muted ? 'Enable and test sound' : 'Test sound';
   notes.showModal();
+};
+$('#testSound').onclick = async () => {
+  if (audio.muted) $('#sound').click();
+  $('#testSound span').textContent = 'Test sound';
+  $('#testResult').textContent = 'Listen for two tones.';
+  if (!(await audio.test())) $('#testResult').textContent = 'Audio paused. Tap Test sound to retry.';
 };
 $('#close').onclick = () => notes.close();
 notes.onclick = (e) => {
@@ -460,11 +470,19 @@ window.addEventListener('keyup', (e) => {
   if (['Space', 'ArrowUp'].includes(e.code)) keyHeld = false;
 });
 window.addEventListener('blur', resetInput);
+// A backgrounded WebKit context may need a fresh user gesture to run.
+function resumeIfNeeded() {
+  if (!$('#resumeAudio').hidden) void audio.resume();
+}
+document.addEventListener('click', resumeIfNeeded, true);
+document.addEventListener('touchend', resumeIfNeeded, { passive: true, capture: true });
+document.addEventListener('keydown', resumeIfNeeded, true);
+window.addEventListener('pageshow', () => void audio.resume());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     resetInput();
     audio.pause(true);
-  }
+  } else void audio.resume();
 });
 function steer(e) {
   if (!finger || machine !== 'c64') return;
