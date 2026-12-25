@@ -1,0 +1,888 @@
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@font-face {
+  font-family: 'DM Sans';
+  src: url('@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --paper: #fffaf0;
+  --soft: #d3cfc5;
+  --ember: #ff6e38;
+  --coal: #110f0d;
+  --line: #ffffff36;
+  --mono: 'IBM Plex Mono', monospace;
+  --pad: clamp(24px, 4vw, 100px);
+  --inset: max(6.6vw, (100vw - 1940px)/2);
+  --head: max(env(safe-area-inset-top), clamp(18px, 3.6vh, 60px));
+  --foot: max(env(safe-area-inset-bottom), clamp(16px, 4.5vh, 66px));
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  font:
+    16px/1.5 'DM Sans',
+    sans-serif;
+  background: #0c0e0e;
+  color: var(--paper);
+  accent-color: var(--ember);
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+::selection {
+  background: #ffc9a9;
+  color: var(--coal);
+}
+[hidden],
+.symbols {
+  display: none !important;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+button {
+  border: none;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0;
+  touch-action: manipulation;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #ffc37a;
+  outline-offset: 3px;
+}
+svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+main {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 420px;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+#stage,
+.shade,
+#orbit {
+  position: absolute;
+  inset: 0;
+}
+#stage {
+  background: #0d1010;
+  overflow: hidden;
+}
+#scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: min(100%, 69vw);
+  aspect-ratio: 2.4;
+  transform: translate(-50%, -50%);
+  transform-origin: 60% 48%;
+}
+#photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#glass,
+#reels canvas,
+#piano {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+}
+#glass {
+  cursor: zoom-in;
+}
+#piano {
+  min-height: 0;
+  min-width: 0;
+  border-radius: 12%;
+  transform: translate(-50%, -50%) rotate(16deg);
+}
+#piano:hover {
+  background: #ffb77d55;
+}
+#reels canvas {
+  pointer-events: none;
+}
+[data-view='play'] #scene {
+  height: min(100%, 112vw);
+}
+[data-view='deck'] #scene {
+  height: min(100%, 127vw);
+}
+[data-view='play'] #glass {
+  cursor: default;
+}
+[data-mode='game'] #glass {
+  cursor: crosshair;
+}
+.shade {
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(8, 10, 10, 0.81), rgba(8, 10, 10, 0.62) 18%, transparent 48%),
+    linear-gradient(0deg, #090806b8, transparent 23%, transparent 84%, #05090968),
+    radial-gradient(ellipse at 58% 47%, transparent 49%, #08090a50 96%);
+}
+body:not([data-view='desk']) .shade {
+  background: linear-gradient(0deg, #090806ce, transparent 18%, transparent 82%, #050909b8);
+}
+.brand,
+header,
+.intro,
+.transport,
+nav,
+#progress,
+#gameTools,
+#explore,
+#notice {
+  position: absolute;
+}
+.brand,
+header {
+  top: var(--head);
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+.brand {
+  left: var(--pad);
+  font-size: clamp(17px, 1.42vw, 24px);
+  letter-spacing: -0.034em;
+  font-weight: 690;
+  gap: 10px;
+}
+.brand img {
+  width: clamp(32px, 2.7vw, 44px);
+}
+header {
+  right: calc(var(--pad) - 10px);
+  gap: 5px;
+}
+header button,
+#close {
+  border-radius: 100px;
+}
+header button:hover,
+#close:hover {
+  background: #ffffff1a;
+}
+#info {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  font-weight: 530;
+  gap: 8px;
+  padding: 0 14px;
+}
+#info svg {
+  width: 19px;
+}
+.divider {
+  width: 1px;
+  height: 21px;
+  background: var(--line);
+  margin: 0 8px 0 4px;
+}
+.intro {
+  left: var(--inset);
+  bottom: 53%;
+  pointer-events: none;
+}
+h1 {
+  font-size: clamp(48px, min(5.85vw, 10vh), 96px);
+  letter-spacing: -0.04em;
+  font-weight: 620;
+  line-height: 1.06;
+}
+.spec {
+  display: flex;
+  align-items: center;
+  gap: 0.88em;
+  font-size: clamp(15px, 1.32vw, 23px);
+  font-weight: 450;
+  letter-spacing: 0.002em;
+  color: var(--soft);
+  margin-top: 14px;
+}
+.spec span {
+  color: var(--ember);
+  font: 500 1em var(--mono);
+  letter-spacing: 0.035em;
+}
+.spec i,
+.tape-label i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #c9bfb499;
+}
+.transport {
+  left: var(--inset);
+  top: calc(47% + clamp(32px, 5.6vh, 68px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+}
+#load {
+  background: var(--ember);
+  min-height: clamp(54px, 4.35vw, 72px);
+  padding: 0 1.65em 0 1.42em;
+  border-radius: 10px;
+  color: #1c100b;
+  font-size: clamp(17px, 1.28vw, 22px);
+  font-weight: 730;
+  letter-spacing: -0.014em;
+  gap: 0.7em;
+}
+#load:hover {
+  background: #ff8653;
+  transform: translateY(-2px);
+}
+#load:active {
+  transform: translateY(1px);
+}
+#load svg {
+  width: 1.16em;
+  height: 1.16em;
+}
+.tape-label {
+  display: flex;
+  gap: 10px;
+  color: var(--soft);
+  font-size: clamp(14px, 1.06vw, 18px);
+  font-weight: 440;
+  align-items: center;
+}
+.tape-label svg {
+  width: 21px;
+}
+.tape-label i {
+  width: 3px;
+  height: 3px;
+}
+nav {
+  bottom: var(--foot);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  background: #131312ed;
+  border: 1px solid #ffffff2e;
+  padding: 5px;
+  border-radius: 17px;
+}
+nav button {
+  padding: 0 clamp(14px, 1.55vw, 28px);
+  border-radius: 11px;
+  gap: 9px;
+  white-space: nowrap;
+  font-size: clamp(14px, 1.08vw, 17px);
+  font-weight: 540;
+  color: #d7d4cb;
+}
+nav button:hover {
+  background: #ffffff12;
+  color: white;
+}
+nav button[aria-pressed='true'] {
+  color: var(--paper);
+  background: #413f3b;
+}
+nav button[aria-pressed='true'] svg {
+  color: var(--ember);
+}
+nav button svg {
+  width: 20px;
+  height: 20px;
+}
+body:not([data-view='desk']) .intro,
+body:not([data-mode='ready']) .transport {
+  display: none;
+}
+body:not([data-view='desk']) .transport {
+  top: auto;
+  bottom: calc(var(--foot) + 2px);
+  left: var(--pad);
+}
+body:not([data-view='desk']) .tape-label {
+  display: none;
+}
+body:not([data-view='desk']) #load {
+  font-size: 16px;
+  min-height: 50px;
+}
+#progress {
+  background: #141412f5;
+  padding: 18px 22px 10px;
+  left: var(--pad);
+  bottom: calc(var(--foot) + 84px);
+  border-radius: 14px;
+  width: clamp(240px, 21vw, 334px);
+  border: 1px solid var(--line);
+}
+#progress div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 620;
+}
+#progress div:last-child {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 470;
+}
+#stop,
+#clock {
+  margin-left: auto;
+  font-size: 14px;
+}
+#stop {
+  gap: 4px;
+  color: var(--paper);
+}
+#stop svg {
+  width: 16px;
+}
+#stop:hover,
+#reset:hover,
+#eject:hover,
+#download:hover {
+  color: var(--ember);
+}
+#clock {
+  font: 500 13px var(--mono);
+  color: var(--soft);
+}
+progress {
+  width: 100%;
+  height: 5px;
+  border-radius: 4px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  background: #ffffff30;
+  margin: 15px 0 0;
+  display: block;
+}
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+progress::-webkit-progress-value {
+  background: var(--ember);
+}
+progress::-moz-progress-bar {
+  background: var(--ember);
+}
+#gameTools,
+#explore {
+  inset: 0;
+  pointer-events: none;
+}
+#gameTools button,
+#explore button {
+  pointer-events: auto;
+  font-weight: 570;
+  gap: 7px;
+  position: absolute;
+  bottom: calc(var(--foot) + 5px);
+  padding: 0 16px;
+  border-radius: 10px;
+  background: #191918ef;
+}
+#eject {
+  left: var(--pad);
+}
+#reset {
+  right: var(--pad);
+}
+#reset svg,
+#eject svg {
+  width: 18px;
+}
+.hint,
+#notice {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  bottom: calc(var(--foot) + 69px);
+  font-size: 14px;
+  background: #171615ed;
+  border-radius: 10px;
+  padding: 8px 15px;
+  white-space: nowrap;
+}
+kbd {
+  border-radius: 4px;
+  border: 1px solid #ffffff60;
+  padding: 1px 5px;
+  font: 500 12px var(--mono);
+}
+#notice {
+  bottom: auto;
+  top: 16%;
+  white-space: normal;
+}
+body[data-view='orbit'] #gameTools .hint,
+body.playing .hint {
+  display: none;
+}
+dialog {
+  width: min(90vw, 480px);
+  max-height: 88dvh;
+  overflow: auto;
+  background: #1a1b1a;
+  color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 34px;
+  scrollbar-color: #956a55 #211e1a;
+}
+dialog::backdrop {
+  background: #090909b5;
+}
+#close {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+}
+h2 {
+  font-size: 38px;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  line-height: 1.1;
+}
+h3 {
+  font-weight: 600;
+  font-size: 20px;
+  margin-top: 24px;
+  letter-spacing: -0.02em;
+}
+dialog .spec {
+  font-size: 15px;
+  margin-top: 10px;
+  margin-bottom: 24px;
+}
+dialog p,
+.timing {
+  font-size: 15px;
+  line-height: 1.58;
+  color: var(--soft);
+  margin-top: 12px;
+}
+.timing {
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 20px 0 8px;
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  color: var(--paper);
+}
+.timing input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+}
+.timing small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+  margin-top: 3px;
+}
+#download {
+  font-size: 15px;
+  font-weight: 620;
+}
+@media (min-aspect-ratio: 12/5) {
+  #scene {
+    mask-image: linear-gradient(90deg, transparent, #000 22% 86%, transparent);
+  }
+  :root {
+    --inset: calc(50vw - 95vh);
+  }
+}
+@media (max-aspect-ratio: 144/100) {
+  #scene {
+    mask-image: linear-gradient(0deg, transparent, #000 9% 92%, transparent);
+  }
+  :root {
+    --inset: 5vw;
+  }
+  .intro {
+    bottom: 54%;
+  }
+  h1 {
+    font-size: 6.25vw;
+  }
+  .transport {
+    top: 50%;
+  }
+}
+@media (max-width: 1050px) {
+  nav button {
+    padding: 0 12px;
+  }
+  :root {
+    --pad: 24px;
+  }
+  body:not([data-view='desk']) #load {
+    padding: 0 14px;
+    gap: 6px;
+    min-height: 46px;
+    font-size: 14px;
+  }
+}
+@media (max-aspect-ratio: 11/10), (max-width: 760px) and (orientation: portrait) {
+  :root {
+    --pad: 5vw;
+    --head: max(12px, env(safe-area-inset-top));
+    --foot: max(16px, env(safe-area-inset-bottom));
+  }
+  main {
+    min-height: 600px;
+  }
+  .brand {
+    font-size: clamp(15px, 3.8vw, 22px);
+    gap: 6px;
+  }
+  .brand img {
+    width: 27px;
+  }
+  header {
+    gap: 0;
+  }
+  .divider,
+  #info span {
+    display: none;
+  }
+  #info {
+    padding: 0;
+  }
+  .intro {
+    left: 0;
+    width: 100%;
+    text-align: center;
+    bottom: auto;
+    top: clamp(74px, 10.7dvh, 15dvh);
+  }
+  h1 {
+    font-size: clamp(34px, min(10vw, 6.6dvh), 64px);
+  }
+  .spec {
+    font-size: clamp(14px, min(3.5vw, 2dvh), 19px);
+    justify-content: center;
+    gap: 12px;
+    margin-top: 7px;
+  }
+  #scene {
+    height: min(106vw, 54%);
+    top: 47%;
+    transform: translate(-57.9%, -50%);
+    mask-image: linear-gradient(0deg, transparent, #000 8% 91%, transparent);
+  }
+  [data-view='play'] #scene {
+    transform: translate(-50%, -50%);
+    height: min(123vw, 74%);
+    top: 44%;
+  }
+  [data-view='deck'] #scene {
+    transform: translate(-54.5%, -50%);
+    height: min(129vw, 80%);
+    top: 44%;
+  }
+  .shade {
+    background: linear-gradient(0deg, #0d1010 13%, transparent 31%, transparent 72%, #0d1010 84%);
+  }
+  .transport,
+  body:not([data-view='desk']) .transport,
+  #progress {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--foot) + clamp(72px, 10.5dvh, 135px));
+    top: auto;
+    width: max-content;
+    gap: 9px;
+  }
+  #load,
+  body:not([data-view='desk']) #load {
+    min-height: clamp(46px, 6.3dvh, 62px);
+    font-size: 17px;
+    padding: 0 1.45em;
+  }
+  #progress {
+    width: min(80vw, 320px);
+    padding: 14px 18px 5px;
+  }
+  #gameTools button,
+  #explore button {
+    bottom: auto;
+    top: calc(var(--head) + 52px);
+    font-size: 14px;
+  }
+  .hint {
+    bottom: calc(var(--foot) + 78px);
+  }
+  body[data-view='orbit'] .transport {
+    bottom: calc(var(--foot) + 123px);
+  }
+  body[data-view='orbit'] #progress {
+    bottom: calc(var(--foot) + 78px);
+  }
+  [data-mode='loading'] #explore .hint {
+    display: none;
+  }
+  nav {
+    width: min(94vw, 480px);
+    padding: 4px;
+    gap: 0;
+  }
+  nav button {
+    padding: 0 9px;
+    flex: auto;
+    font-size: 14px;
+    gap: 7px;
+  }
+  dialog .spec {
+    justify-content: start;
+  }
+}
+@media (max-width: 510px) {
+  nav button {
+    font-size: 12px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 0;
+    min-width: 22%;
+    line-height: 1.2;
+  }
+  .hint {
+    font-size: 13px;
+    padding: 8px;
+  }
+  dialog {
+    padding: 26px 20px;
+  }
+  .transport,
+  body:not([data-view='desk']) .transport {
+    bottom: calc(var(--foot) + 82px);
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .intro {
+    top: 61px;
+  }
+  h1 {
+    font-size: 32px;
+  }
+  .spec {
+    margin-top: 1px;
+  }
+  #scene {
+    height: min(100vw, 52%);
+    top: 45%;
+  }
+  .tape-label {
+    display: none;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  :root {
+    --pad: 18px;
+    --head: 6px;
+    --foot: 8px;
+  }
+  main {
+    min-height: 320px;
+  }
+  #scene {
+    height: 92%;
+    top: 46%;
+  }
+  .intro {
+    bottom: 54%;
+  }
+  h1 {
+    font-size: 9vh;
+  }
+  .spec {
+    margin-top: 5px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .transport {
+    top: 52%;
+    gap: 5px;
+  }
+  #load,
+  body:not([data-view='desk']) #load {
+    font-size: 14px;
+    min-height: 42px;
+    padding: 0 13px;
+  }
+  .tape-label {
+    font-size: 12px;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  #info span,
+  .divider {
+    display: none;
+  }
+  nav {
+    padding: 3px;
+    border-radius: 13px;
+  }
+  nav button {
+    padding: 0 12px;
+    min-height: 38px;
+  }
+  #progress {
+    bottom: 68px;
+    width: 210px;
+    padding: 10px 12px 0;
+  }
+  #gameTools button,
+  #explore button {
+    font-size: 13px;
+    padding: 0 8px;
+    bottom: var(--foot);
+  }
+  .hint {
+    display: none;
+  }
+}
+@media (max-width: 810px) and (min-aspect-ratio: 11/10) {
+  nav button {
+    padding: 0 13px;
+    font-size: 0;
+    gap: 0;
+  }
+  body:not([data-view='desk']) #load {
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+  #load:hover {
+    transform: none;
+  }
+}
+
+#stage:focus {
+  outline: none;
+}
+@media (min-aspect-ratio: 11/10) and (max-height: 580px) {
+  #scene {
+    mask-image: linear-gradient(0deg, transparent, #000 9% 95%, transparent);
+  }
+}
+@media (min-aspect-ratio: 11/10) and (min-height: 581px) {
+  [data-view='play'] #scene {
+    height: min(98%, 112vw);
+    top: 47%;
+  }
+}
+@media (min-aspect-ratio: 11/10) and (max-width: 950px) {
+  #progress {
+    bottom: calc(var(--foot) + 60px);
+  }
+}
+@media (max-aspect-ratio: 11/10) and (min-height: 701px) and (max-height: 780px) {
+  #scene {
+    height: min(102vw, 49%);
+    top: 46%;
+  }
+}
+@media (min-width: 1200px) and (min-aspect-ratio: 11/10) {
+  #gameTools .hint {
+    bottom: calc(var(--foot) + 10px);
+    left: auto;
+    right: var(--pad);
+    transform: none;
+  }
+}
+@media (min-aspect-ratio: 11/10) and (max-width: 670px) {
+  #scene {
+    height: min(91%, 66vw);
+  }
+  .transport,
+  body:not([data-view='desk']) .transport {
+    left: 12px;
+  }
+  nav {
+    left: auto;
+    right: 12px;
+    transform: none;
+  }
+  #explore button {
+    bottom: auto;
+    top: 56px;
+  }
+  .spec {
+    font-size: 11px;
+  }
+  .brand {
+    font-size: 14px;
+  }
+  #gameTools button {
+    left: 10px;
+  }
+}
+@media (max-width: 345px) {
+  #info,
+  header button {
+    min-width: 37px;
+  }
+  .brand {
+    font-size: 14px;
+  }
+  .brand img {
+    width: 23px;
+  }
+}
