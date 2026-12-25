@@ -10,16 +10,17 @@ from pathlib import Path
 import bpy
 
 
-def verify_disk_room(sc, machine):
+def verify_disk_room(sc, machine, title):
     amiga = machine == "amiga"
-    title = 193 if amiga else 157
+    title_frame = 193 if amiga else 157
     expected = [(1, "Desk"), (27, "Drive"), (66, "Desk")]
     if amiga:
         expected.extend([(109, "Drive"), (143, "Desk")])
-    expected.append((title - 22, "Trinitron"))
+    expected.append((title_frame - 22, "Trinitron"))
     markers = sc.timeline_markers
     assert sorted((m.frame, m.camera.name) for m in markers if m.camera) == expected
-    assert markers["Load"].frame == 31 and markers["Star Run"].frame == title
+    assert markers["Load"].frame == 31 and markers[title].frame == title_frame
+    assert sc.objects["Ink • " + title.upper()].parent == sc.objects["GameDisk"]
     assert sc.objects["Desk"].data.shift_x == 0
     assert len({sc.objects[name].data for _, name in expected}) == 3
     for frame, name in expected:
@@ -39,7 +40,7 @@ def verify_disk_room(sc, machine):
                 assert isclose(distance, 0 if frame <= start else travel, abs_tol=1e-6)
 
     if amiga:
-        assert markers["DF1 • Star Run"].frame == 115
+        assert markers["DF1 • " + title].frame == 115
         check_motion("SystemDisk", "location", 0, "open_x", -0.056, 31, 38, 45)
         check_motion("GameDisk", "location", 1, "open_y", 0.057, 115, 122, 129)
     else:
@@ -50,6 +51,7 @@ def verify_disk_room(sc, machine):
 
 args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 machine = args[0] if args else "atari"
+title = {"atari": "Star Run", "c64": "Coast 64", "amiga": "Skywake"}[machine]
 number = {"atari": 1, "c64": 2, "amiga": 3}[machine]
 job = Path(os.environ["JOB"]).resolve()
 assert Path(bpy.app.tempdir).resolve().is_relative_to(job)
@@ -64,7 +66,7 @@ strip = sc.sequence_editor.strips[0]
 atlas = bpy.data.images["atlas.png"]
 assert tuple(atlas.size) == (5120, 3840) and atlas.packed_file.size > 0
 nodes = bpy.data.objects["Phosphor"].active_material.node_tree.nodes
-assert nodes["Star Run • CRT"].image == atlas
+assert nodes[title + " • CRT"].image == atlas
 for frame in (1, 16, 17, 127, 193, 255):
     sc.frame_set(frame)
     row, col = divmod(frame - 1, 16)
@@ -85,7 +87,7 @@ else:
     source = directory / "drive.wav"
     assert atlas.packed_file.data == (directory / "atlas.png").read_bytes()
     assert strip.sound.packed_file.data == source.read_bytes()
-    verify_disk_room(sc, machine)
+    verify_disk_room(sc, machine, title)
 print("Verified", len(sc.objects), "objects, packed screen and sound.", flush=True)
 
 # Verify the actual mix, even if the source file is no longer available.

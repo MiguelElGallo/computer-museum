@@ -48,7 +48,7 @@ test('Workbench on DF0: stays in place while DF1: loads the game', () => {
   assert.equal(media.progress(5.6).game, 0);
   assert.equal(media.progress(6.5).game, 1);
   assert.equal(media.progress(10.8).os, 1);
-  assert.equal(media.desktop.path, 'DF1:Star Run');
+  assert.equal(media.desktop.path, 'DF1:Skywake');
   assert.equal(media.disks.game.length, 880 * 1024);
   assert.equal(media.disks.os.length, 880 * 1024);
   media.disks.os[880 * 512] ^= 0x80;

@@ -40,6 +40,6 @@ for machine in c64 amiga; do
 done
 ```
 
-The atlas generator uses the actual game and media decoder to draw 255 display frames plus one unused tile, then writes a PCM WAV. The save script packs both assets, converts lettering to geometry, animates the cassette or floppy mechanism, and adds camera cuts. The verification script reopens the file, checks the packed assets and key states, renders three Atari sample frames, and compares a mixdown to the source WAV at its two-second offset. The portrait pass renders the gallery view with the first frame on the CRT.
+The atlas generator uses the actual game and media decoder to draw 255 display frames plus one unused tile, then writes a PCM WAV. The save script packs both assets, converts lettering to geometry, animates the cassette or floppy mechanism, and adds camera cuts. The verification script reopens the file, checks the packed assets and key states, renders three Atari sample frames, and compares a mixdown to the source WAV at its two-second offset. The portrait pass renders the gallery view with the game’s title on the CRT. The Commodore demonstrations mix down the same Web Audio voices used by the browser for the final seconds of play. The interactive version keeps stereo output on the Amiga.
 
 The saved scene targets the external render directory. Choose a new output directory if you move the file to another machine. The browser viewer needs a separate `npm run build` after regenerating assets.

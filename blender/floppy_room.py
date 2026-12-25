@@ -85,6 +85,7 @@ def shot_sequence(machine, sc, view, title_frame):
 
 def save(machine, sc, view, project, out):
     """Store the editable film with timed shots, packed CRT frames and drive audio."""
+    title = "Skywake" if machine == "amiga" else "Coast 64"
     title_frame = 193 if machine == "amiga" else 157
     shot_sequence(machine, sc, view, title_frame)
     bpy.ops.object.select_all(action="DESELECT")
@@ -104,6 +105,9 @@ def save(machine, sc, view, project, out):
     import timeline
 
     timeline._screen(bpy.data.objects["Sony • 14 inch Trinitron"], out / "atlas.png")
+    nodes = bpy.data.objects["Phosphor"].active_material.node_tree.nodes
+    screen = next(node for node in nodes if node.type == "TEX_IMAGE")
+    screen.name = screen.label = title + " • CRT"
     sc.render.fps = 15
     sc.frame_end = 255
     sc.frame_start = 1
@@ -133,8 +137,8 @@ def save(machine, sc, view, project, out):
         item.keyframe_insert(data_path=prop, frame=start + (offset + duration) * 15, index=axis)
     sc.timeline_markers.new("Load", frame=31)
     if machine == "amiga":
-        sc.timeline_markers.new("DF1 • Star Run", frame=115)
-    sc.timeline_markers.new("Star Run", frame=title_frame)
+        sc.timeline_markers.new("DF1 • " + title, frame=115)
+    sc.timeline_markers.new(title, frame=title_frame)
     sc.render.filepath = str(out / "film_")
     sc.frame_set(1)
     sc.cycles.samples = 48

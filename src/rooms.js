@@ -1,3 +1,4 @@
+import { asset } from './asset.js';
 import regions from './motion.json';
 import c64Views from './c64-angles.json';
 import amigaViews from './amiga-angles.json';
@@ -5,6 +6,7 @@ import amigaViews from './amiga-angles.json';
 export const rooms = {
   atari: {
     name: 'Atari 65XE',
+    title: 'Star Run',
     short: 'Atari',
     year: 1985,
     spec: '8-bit home computer',
@@ -19,6 +21,7 @@ export const rooms = {
   },
   c64: {
     name: 'Commodore 64',
+    title: 'Coast 64',
     short: 'C64',
     year: 1982,
     spec: '8-bit home computer',
@@ -34,6 +37,7 @@ export const rooms = {
   },
   amiga: {
     name: 'Amiga 500',
+    title: 'Skywake',
     short: 'Amiga',
     year: 1987,
     spec: 'Commodore · Dual drives',
@@ -43,7 +47,7 @@ export const rooms = {
     detail: '3½-inch disk',
     action: 'Boot & load game',
     desk: 'Commodore Amiga 500 with a Sony Trinitron, mouse, and two 3½-inch floppy drives',
-    deck: 'The internal DF0 drive for Workbench and external DF1 for Star Run',
+    deck: 'The internal DF0 drive for Workbench and external DF1 for Skywake',
     cuts: [
       [1.85, 'desk'],
       [5.45, 'deck'],
@@ -52,8 +56,6 @@ export const rooms = {
     views: amigaViews,
   },
 };
-export const asset = (file) => window.museumFiles?.[file] ?? new URL(file, document.baseURI).href;
-
 export function prepareViews(machine) {
   const keys = ['desk', 'deck', 'play'];
   if (machine === 'atari') keys.push('pressed');

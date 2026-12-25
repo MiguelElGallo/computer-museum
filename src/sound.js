@@ -1,6 +1,8 @@
+import { createArcadeAudio } from './arcade-audio.js';
 // One hardware clock for the sound, progress indicator and tape reels.
 export function createSound() {
-  let ctx,
+  let arcade,
+    ctx,
     bus,
     source,
     started,
@@ -31,7 +33,8 @@ export function createSound() {
       return false;
     }
   }
-  function fx(type) {
+  function fx(type, value) {
+    if (arcade) return arcade.fx(type, value);
     if (!ctx || !bus || muted) return;
     const [a, b, d] = { start: [195, 640, 0.14], point: [640, 1280, 0.1], crash: [170, 36, 0.38] }[type];
     const osc = ctx.createOscillator(),
@@ -52,7 +55,16 @@ export function createSound() {
     get elapsed() {
       return source ? ctx.currentTime - started : (performance.now() - wallStart) / 1000;
     },
+    arcade(machine, pcm) {
+      if (!ctx || !bus || machine === 'atari') return;
+      arcade = createArcadeAudio(ctx, bus, machine, pcm);
+    },
+    pause(value) {
+      arcade?.pause(value);
+    },
     stop() {
+      arcade?.stop();
+      arcade = null;
       generation++;
       source?.stop();
       source?.disconnect();

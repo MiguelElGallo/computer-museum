@@ -8,7 +8,7 @@
     <link rel="icon" href="/mark.svg" />
     <meta
       name="description"
-      content="Explore the Atari 65XE, Commodore 64 and Amiga 500 in 3D. Hear each machine load Star Run from a cassette or floppy disk and play on a Sony Trinitron."
+      content="Explore the Atari 65XE, Commodore 64 and Amiga 500 in 3D. Load three original games from cassette and floppy disks. Play on a Sony Trinitron."
     />
   </head>
   <body data-room="rooms" data-view="desk" data-mode="ready">
@@ -69,7 +69,7 @@
     <main aria-label="Computer Museum">
       <section id="gallery" aria-labelledby="galleryTitle">
         <h1 id="galleryTitle">Choose a room</h1>
-        <p>Load and play <strong>Star Run</strong> on three home computers from the 1980s.</p>
+        <p>Play three original games designed around the limits of 1980s hardware.</p>
         <div class="rooms">
           <a href="#atari">
             <div class="print"><img alt="" data-portrait="atari" width="1100" height="920" /></div>
@@ -139,7 +139,8 @@
 
         <section id="progress" hidden aria-label="Cassette playback">
           <div>
-            <svg><use href="#i-cassette" /></svg>Star Run<span id="clock"></span>
+            <svg><use href="#i-cassette" /></svg><span id="loadTitle">Star Run</span
+            ><span id="clock"></span>
           </div>
           <progress value="0" max="1" aria-label="Loading Star Run"></progress>
           <div>
@@ -236,7 +237,11 @@
         <p>
           Watch the load command appear on the TV. The <strong>8</strong> in the command tells the
           computer which drive to use. The motor spins up, then the head steps between tracks to find
-          <em>Star Run</em>.
+          <em>Coast 64</em>.
+        </p>
+        <p>
+          <strong>Coast 64</strong> uses 160 × 200 double-width pixels and the C64’s 16-color palette.
+          Steer with the arrow keys or touch either side of the screen. Hold Space to boost.
         </p>
         <p>
           This reconstruction uses synthesized sounds and a virtual disk containing the game data. The
@@ -252,8 +257,13 @@
         <h3>Two drives, two jobs</h3>
         <p>
           <strong>DF0</strong> reads the blue system disk and starts the Workbench desktop. Then
-          <strong>DF1</strong> reads <em>Star Run</em> from the red disk. Listen for the change in pitch
+          <strong>DF1</strong> reads <em>Skywake</em> from the red disk. Listen for the change in pitch
           as the second motor starts.
+        </p>
+        <p>
+          <strong>Skywake</strong> uses a 32-color sky and sprite palette. Two channels play the stereo
+          theme while the other two handle shots and impacts. Hold Space or touch to climb. Release to
+          dive. The ship fires automatically.
         </p>
         <p>
           This reconstruction simulates Workbench 1.3 and the drive sounds. The browser reads the desktop

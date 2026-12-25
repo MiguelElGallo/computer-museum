@@ -459,7 +459,7 @@ def floppy(game=True):
     for y in (-47.35, -31.6):
         box("5¼ • ruled line", mm(5, y, 1.1), mm(86, 0.49, 0.11), ink)
     label(
-        "STAR RUN" if game else "BACKUP", mm(4, -39.6, 1.22), 0.0141, ink, (0, 0, 0.019), "italic"
+        "COAST 64" if game else "BACKUP", mm(4, -39.6, 1.22), 0.0141, ink, (0, 0, 0.019), "italic"
     )
     label("C64    /    5¼   DS • DD", mm(-30, -55.9, 1.25), 0.0053, paper, font="bold")
     label("GAME   01" if game else "DATA   02", mm(36, -55.7, 1.25), 0.0053, paper, font="bold")

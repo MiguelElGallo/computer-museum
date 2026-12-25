@@ -44,6 +44,12 @@ async function exercise(phone) {
   // Inspect the exact signal submitted to the browser's audio graph.
   await page.addInitScript(() => {
     window.clips = [];
+    window.engines = [];
+    const playOsc = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      if (document.body.dataset.room === 'c64') window.engines.push(this);
+      return playOsc.apply(this, args);
+    };
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       const samples = this.buffer.getChannelData(0);
@@ -106,6 +112,9 @@ async function exercise(phone) {
     await page.waitForSelector(`body[data-room="${room}"] #back[href="#rooms"]`);
     await wait('ready', 'desk');
     await page.waitForFunction(() => document.querySelector('#photo').naturalWidth > 0);
+    const title = { atari: 'Star Run', c64: 'Coast 64', amiga: 'Skywake' }[room];
+    assert.equal(await page.textContent('.tape-label span'), title);
+    assert.equal(await page.textContent('#loadTitle'), title);
     await shot(prefix + 'desk');
     await click('#info');
     if (atari) {
@@ -147,6 +156,12 @@ async function exercise(phone) {
     await shot(prefix + 'loading');
     await wait('game', 'play');
     await shot(prefix + 'title');
+    if (room === 'amiga') {
+      const stereo = await page.evaluate(() =>
+        window.clips.filter((c) => c.rate === 10000 && c.duration === 16 && c.active),
+      );
+      assert.equal(stereo.length, 2, 'stereo sample voices');
+    }
     if (atari) {
       await click('#sound');
       assert.equal(await page.getAttribute('#sound', 'aria-label'), 'Enable sound');
@@ -154,7 +169,19 @@ async function exercise(phone) {
     if (phone) await page.touchscreen.tap(200, 350);
     else await page.keyboard.press('Space');
     await page.waitForSelector('body.playing');
+    if (room === 'c64' && !phone) await page.keyboard.down('ArrowLeft');
     await shot(prefix + 'flight');
+    if (room === 'c64') {
+      if (!phone) await page.keyboard.up('ArrowLeft');
+      await page.waitForFunction(
+        () => window.engines.length === 3 && window.engines[0].frequency.value > 42,
+      );
+    }
+    if (room === 'amiga') {
+      await page.waitForFunction(() =>
+        window.clips.some((c) => c.rate === 12000 && c.duration < 0.1 && c.active),
+      );
+    }
     if (atari) {
       assert.equal(await page.getAttribute('#sound', 'aria-label'), 'Enable sound');
       await page.waitForSelector('body:not(.playing)');

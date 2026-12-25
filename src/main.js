@@ -1,9 +1,11 @@
+import { asset } from './asset.js';
 import './style.css';
 import './gallery.css';
-import { rooms, asset, prepareViews, createTransport } from './rooms.js';
+import { rooms, prepareViews, createTransport } from './rooms.js';
 import { createFloppy } from './floppy.js';
 import { createTape, encodeWav } from './tape.js';
-import { createGame, payload } from './game.js';
+import { games } from './games.js';
+import { loadMusic } from './arcade-audio.js';
 import { createDisplay, fittings } from './display.js';
 import { createSound } from './sound.js';
 
@@ -33,6 +35,16 @@ let game,
   keyHeld = false,
   finger = false,
   noticeTimer;
+let song = null,
+  steerLeft = false,
+  steerRight = false,
+  touchAxis = 0,
+  tapAxis = 0,
+  frameBudget = 0;
+function resetInput() {
+  pendingPress = keyHeld = finger = steerLeft = steerRight = false;
+  touchAxis = tapAxis = frameBudget = 0;
+}
 function route() {
   const id = location.hash.slice(1);
   const old = machine;
@@ -51,7 +63,8 @@ function route() {
   orbit.hidden = true;
   photo = null;
   tape = driveState = game = null;
-  automatic = pendingPress = keyHeld = finger = pressed = false;
+  resetInput();
+  automatic = pressed = false;
   mode = 'ready';
   elapsed = motor = 0;
   body.classList.remove('playing');
@@ -69,11 +82,17 @@ function route() {
     announce('Choose a room.');
     return;
   }
+  if (machine === 'amiga')
+    loadMusic().then((data) => {
+      song = data;
+    });
   document.title = room.name + ' · Computer Museum';
   $('.intro h1').textContent = $('#notesHeading').textContent = room.name;
   $('.intro').setAttribute('aria-label', room.name);
   $('.intro .spec span').textContent = room.year;
   $('.intro .spec').lastChild.textContent = room.spec;
+  $('.tape-label span').textContent = $('#loadTitle').textContent = room.title;
+  $('progress').setAttribute('aria-label', 'Loading ' + room.title);
   $('#load span').textContent = room.action;
   $('#formatDetail').textContent = room.detail;
   $('#eject span').textContent = 'Reset ' + room.short;
@@ -96,7 +115,7 @@ function route() {
   preloads = prepareViews(machine);
   showPhoto();
   $('#stage').focus({ preventScroll: true });
-  announce(room.name + '. Ready to load Star Run.');
+  announce(room.name + '. Ready to load ' + room.title + '.');
   animation = requestAnimationFrame(frame);
 }
 
@@ -138,7 +157,11 @@ function updateLabels() {
   $('#explore').hidden = camera !== 'orbit';
   $('#piano').disabled = mode !== 'ready';
   if (mode === 'game' && camera === 'deck') {
-    $('#gameTools .hint').textContent = 'Choose Screen to play Star Run';
+    $('#gameTools .hint').textContent = 'Choose Screen to play ' + room.title;
+  } else if (machine === 'c64') {
+    $('#gameTools .hint').innerHTML = 'Steer with <kbd>←</kbd> <kbd>→</kbd> or touch either side';
+  } else if (machine === 'amiga') {
+    $('#gameTools .hint').innerHTML = 'Hold <kbd>Space</kbd> or touch to climb · Auto-fire';
   } else {
     $('#gameTools .hint').innerHTML = 'Hold <kbd>Space</kbd> or touch the screen to rise';
   }
@@ -212,7 +235,8 @@ async function setView(next) {
 
 function ready() {
   audio.stop();
-  automatic = pendingPress = keyHeld = finger = pressed = false;
+  resetInput();
+  automatic = pressed = false;
   game = driveState = null;
   deck.light(null);
   showPhoto();
@@ -222,10 +246,11 @@ function ready() {
   setView('desk');
   updateLabels();
   deck.turn(0);
-  announce('Ready to load Star Run.');
+  announce('Ready to load ' + room.title + '.');
 }
 
 function chosenMedia() {
+  const { payload } = games[machine];
   if (machine !== 'atari') return createFloppy(machine, payload);
   return createTape(payload, { fullLeader: $('#timing').checked });
 }
@@ -238,7 +263,7 @@ async function start() {
   automatic = !reduced.matches && camera !== 'orbit';
   updateLabels();
   cuts = [...room.cuts];
-  announce('Loading Star Run from ' + room.medium + '.');
+  announce('Loading ' + room.title + ' from ' + room.medium + '.');
   if (automatic) setView('deck');
   if (!(await audio.play(tape))) notice('Audio unavailable. Loading silently.');
 }
@@ -276,13 +301,20 @@ function loading() {
   if (phase === 'done') {
     audio.stop();
     try {
-      game = createGame(display.game, tape.decode(), audio.fx);
+      game = games[machine].createGame(display.game, tape.decode(), audio.fx);
+      audio.arcade(machine, song);
       game.render();
       mode = 'game';
       if (!notes.open) $('#stage').focus({ preventScroll: true });
       updateLabels();
       setView('play');
-      announce('Star Run loaded. Hold Space, the up arrow, or the screen to rise. Release to descend.');
+      announce(
+        room.title +
+          ' loaded. ' +
+          (machine === 'c64'
+            ? 'Space to start. Steer with left and right or touch either side.'
+            : 'Hold Space, the up arrow, or the screen to rise. Release to descend.'),
+      );
     } catch {
       ready();
       notice('Read error. Load the ' + room.medium + ' again.');
@@ -299,16 +331,33 @@ function frame(now) {
   if (mode === 'loading') loading();
   if (mode === 'game') {
     const before = game.state;
-    const paused = notes.open || camera === 'deck' || camera === 'orbit';
-    if (!paused) game.update(dt, keyHeld || finger || pendingPress);
-    pendingPress = false;
+    const paused = notes.open || camera === 'deck' || camera === 'orbit' || document.hidden;
+    audio.pause(paused);
+    const step = machine === 'c64' ? 1 / 25 : machine === 'amiga' ? 1 / 50 : 1 / 60;
+    if (!paused) frameBudget += dt;
+    const redraw = frameBudget >= step;
+    while (!paused && frameBudget >= step) {
+      game.update(
+        step,
+        keyHeld || finger || pendingPress,
+        touchAxis || tapAxis || Number(steerRight) - Number(steerLeft),
+      );
+      pendingPress = false;
+      tapAxis = 0;
+      frameBudget -= step;
+    }
     if (game.state !== before) {
       body.classList.toggle('playing', game.state === 'flying');
       announce(
-        game.state === 'crash' ? 'Crash. Score ' + game.score + '. Press to fly again.' : 'Flying.',
+        game.state === 'flying'
+          ? 'Playing ' + room.title
+          : (game.state === 'clear' ? 'Sky clear. ' : 'Game over. ') +
+              'Score ' +
+              game.score +
+              '. Press to play again.',
       );
     }
-    if (!paused) game.render();
+    if (redraw) game.render();
   }
   if ((mode === 'game' && camera !== 'orbit') || now - previousDraw > 33) {
     display.draw(mode, elapsed, tape, now);
@@ -345,7 +394,7 @@ $('#sound').onclick = () => {
   icon($('#sound'), muted ? 'off' : 'sound', muted ? 'Enable sound' : 'Mute sound');
 };
 $('#info').onclick = () => {
-  pendingPress = keyHeld = finger = false;
+  resetInput();
   notes.showModal();
 };
 $('#close').onclick = () => notes.close();
@@ -359,7 +408,7 @@ $('#download').onclick = () => {
   const url = URL.createObjectURL(new Blob([encodeWav(chosenMedia())], { type: 'audio/wav' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'Star Run - ' + room.name + ' ' + room.angle.toLowerCase() + '.wav';
+  link.download = room.title + ' - ' + room.name + ' ' + room.angle.toLowerCase() + '.wav';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 };
@@ -384,6 +433,13 @@ window.addEventListener('keydown', (e) => {
     else if (camera !== 'desk') setView('desk');
     return;
   }
+  if (mode === 'game' && machine === 'c64' && ['ArrowLeft', 'ArrowRight'].includes(e.code)) {
+    e.preventDefault();
+    if (e.code === 'ArrowLeft') steerLeft = true;
+    else steerRight = true;
+    if (game.state !== 'flying' && !e.repeat) pendingPress = true;
+    return;
+  }
   if (!['Space', 'ArrowUp'].includes(e.code)) return;
   if (
     mode === 'game' &&
@@ -399,13 +455,30 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowLeft') steerLeft = false;
+  if (e.code === 'ArrowRight') steerRight = false;
   if (['Space', 'ArrowUp'].includes(e.code)) keyHeld = false;
 });
-window.addEventListener('blur', () => (pendingPress = keyHeld = finger = false));
+window.addEventListener('blur', resetInput);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    resetInput();
+    audio.pause(true);
+  }
+});
+function steer(e) {
+  if (!finger || machine !== 'c64') return;
+  const r = glass.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width;
+  touchAxis = x < 0.42 ? -1 : x > 0.58 ? 1 : 0;
+}
+$('#stage').addEventListener('pointermove', steer);
 $('#stage').addEventListener('pointerdown', (e) => {
   if (camera === 'orbit' || camera === 'deck' || e.button !== 0) return;
   if (mode === 'game') {
     finger = pendingPress = true;
+    steer(e);
+    tapAxis = touchAxis;
     $('#stage').setPointerCapture(e.pointerId);
   } else if (e.target === glass && camera === 'desk') {
     automatic = false;
@@ -413,7 +486,10 @@ $('#stage').addEventListener('pointerdown', (e) => {
   }
 });
 for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-  window.addEventListener(event, () => (finger = false));
+  window.addEventListener(event, () => {
+    finger = false;
+    touchAxis = 0;
+  });
 }
 window.addEventListener('hashchange', route);
 route();
