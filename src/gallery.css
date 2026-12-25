@@ -58,7 +58,7 @@ a:focus-visible {
 }
 .rooms {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(16px, 1.8vw, 38px);
   margin-top: clamp(28px, 5vh, 68px);
 }
@@ -73,6 +73,9 @@ a:focus-visible {
 }
 .rooms a:nth-child(3) {
   --accent: #75d9cf;
+}
+.rooms a:nth-child(4) {
+  --accent: #90bfff;
 }
 .print {
   position: relative;
@@ -114,7 +117,7 @@ a:focus-visible {
 }
 .rooms h2 {
   margin-top: 0.26em;
-  font-size: clamp(22px, 2.38vw, 42px);
+  font-size: clamp(20px, 1.99vw, 34px);
   font-weight: 610;
   letter-spacing: -0.045em;
 }
@@ -152,7 +155,20 @@ a:focus-visible {
     transform: scale(1.035);
   }
 }
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (min-width: 681px) and (max-width: 1000px), (min-width: 681px) and (max-aspect-ratio: 9/10) {
+  .rooms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 32px;
+  }
+  .rooms h2 {
+    font-size: clamp(24px, 3.5vw, 34px);
+  }
+  .print img {
+    aspect-ratio: 1.32;
+    object-fit: cover;
+  }
+}
+@media (max-width: 680px) {
   [data-room='rooms'] main {
     padding-top: calc(var(--head) + 92px);
     padding-bottom: max(32px, env(safe-area-inset-bottom));
@@ -246,11 +262,12 @@ a:focus-visible {
   height: clamp(4px, 0.9vh, 13px);
 }
 #notes-c64,
-#notes-amiga {
+#notes-amiga,
+#notes-dtk {
   margin-bottom: 20px;
 }
 @media (min-aspect-ratio: 11/10) {
-  [data-room='c64'] .intro h1 {
+  :is([data-room='c64'], [data-room='dtk']) .intro h1 {
     font-size: clamp(31px, min(4.6vw, 8.5vh), 88px);
   }
   [data-room='amiga'] .intro h1 {
@@ -278,5 +295,26 @@ a:focus-visible {
   :is([data-room='c64'], [data-room='amiga'])[data-view='deck'] #scene {
     height: min(110vw, 67%);
     transform: translate(-52%, -50%);
+  }
+}
+
+[data-room='dtk'] #piano {
+  transform: translate(-50%, -50%) rotate(5deg);
+  max-width: 3.8vh;
+}
+[data-room='dtk'][data-view='desk'] #piano {
+  max-width: 1.65vh;
+}
+[data-room='dtk'][data-view='deck'] .drive-lamp {
+  transform: translate(-50%, -50%) rotate(2deg);
+}
+@media (max-aspect-ratio: 11/10) {
+  [data-room='dtk'][data-view='desk'] #scene {
+    height: min(109vw, 53%);
+    transform: translate(-56.8%, -50%);
+  }
+  [data-room='dtk'][data-view='deck'] #scene {
+    height: min(106vw, 58%);
+    transform: translate(-37%, -50%);
   }
 }

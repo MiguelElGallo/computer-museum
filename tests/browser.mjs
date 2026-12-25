@@ -10,6 +10,7 @@ const machines = [
   { room: 'atari', duration: 9.7 },
   { room: 'c64', duration: 8.4 },
   { room: 'amiga', duration: 10.8 },
+  { room: 'dtk', duration: 7.8 },
 ];
 if (out) mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
@@ -112,7 +113,7 @@ async function exercise(phone) {
     await page.waitForSelector(`body[data-room="${room}"] #back[href="#rooms"]`);
     await wait('ready', 'desk');
     await page.waitForFunction(() => document.querySelector('#photo').naturalWidth > 0);
-    const title = { atari: 'Star Run', c64: 'Coast 64', amiga: 'Skywake' }[room];
+    const title = { atari: 'Star Run', c64: 'Coast 64', amiga: 'Skywake', dtk: 'Volt' }[room];
     assert.equal(await page.textContent('.tape-label span'), title);
     assert.equal(await page.textContent('#loadTitle'), title);
     await shot(prefix + 'desk');
@@ -128,10 +129,25 @@ async function exercise(phone) {
       await click('#info');
       await click('#timing');
     }
+    if (room === 'dtk') {
+      assert.equal(await page.textContent('#load span'), 'Boot from HDD');
+      assert.equal(await page.locator('#notes-dtk').isVisible(), true);
+    }
     await downloadSound(duration);
     await click('#close');
     if (!phone && (atari || process.env.MUSEUM_ALL_3D === '1')) await explore(prefix);
 
+    if (room === 'dtk') {
+      await click('[data-angle=deck]');
+      await wait('ready', 'deck');
+      await click('#piano');
+      await wait('loading', 'deck');
+      await page.waitForSelector('.drive-lamp:not([hidden])', { timeout: 3500 });
+      assert.equal(await page.locator('.insertion').isVisible(), false);
+      await click('#stop');
+      await wait('ready', 'desk');
+      assert.equal(await page.locator('.drive-lamp').isVisible(), false);
+    }
     // Verify a fresh clip on every load, even if a previous room used the same sound graph.
     const clipIndex = await page.evaluate(() => window.clips.length);
     await click('#load');
@@ -149,7 +165,11 @@ async function exercise(phone) {
     });
     if (atari) await wait('loading', 'desk');
     else await page.waitForFunction(() => document.querySelector('progress').value > 0.65);
-    if (!atari) {
+    if (room === 'dtk') {
+      await wait('loading', 'play');
+      assert.match(await page.textContent('#phase'), /VOLT|HDD|Volt/);
+      assert.equal(await page.locator('.insertion').isVisible(), false);
+    } else if (!atari) {
       assert.match(await page.textContent('#phase'), room === 'amiga' ? /DF1:/ : /1541/);
       assert.ok(await page.locator('.drive-lamp').isVisible());
     }

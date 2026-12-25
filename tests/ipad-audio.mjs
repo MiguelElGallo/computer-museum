@@ -1,5 +1,5 @@
 // MUSEUM_URL=https://miguelelgallo.github.io/computer-museum/ node tests/ipad-audio.mjs
-// Set MUSEUM_INTERRUPT=1 to also suspend Web Audio during the Amiga load.
+// Set MUSEUM_INTERRUPT=1 to also suspend Web Audio during DTK and Amiga loads.
 // This measures browser output. iPadOS audio routing and speakers require a real device.
 import assert from 'node:assert/strict';
 import { devices, webkit, chromium } from 'playwright';
@@ -78,12 +78,12 @@ async function checkRoom(room) {
     await measure('muted', await mark(), 'loading', true);
     await page.tap('#sound');
     await measure('restored', await mark(), 'loading');
-    if (room === 'amiga' && interrupt) {
+    if (interrupt && (room === 'amiga' || room === 'dtk')) {
       // Simulate an interruption without changing any system audio settings.
       await page.evaluate(() => window.audioProbe.ctx.suspend());
       await page.waitForSelector('#resumeAudio');
       const restart = await mark();
-      await page.tap('[data-angle=desk]');
+      await page.tap(room === 'dtk' ? '#resumeAudio' : '[data-angle=desk]');
       await measure('resumed after suspension', restart, 'loading');
       assert.equal(await page.isVisible('#resumeAudio'), false);
     }
@@ -121,7 +121,7 @@ async function checkRoom(room) {
 
 try {
   console.log(engine.name(), browser.version(), 'with iPad Pro 11 touch emulation', url);
-  for (const room of ['amiga', 'c64', 'atari']) await checkRoom(room);
+  for (const room of ['dtk', 'amiga', 'c64', 'atari']) await checkRoom(room);
 } finally {
   await browser.close();
 }

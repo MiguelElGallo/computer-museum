@@ -1,4 +1,4 @@
-"""Generate each disk room from the shared studio and a machine-specific model."""
+"""Generate the floppy and hard disk rooms from the shared studio and a machine-specific model."""
 
 import json
 import subprocess
@@ -57,12 +57,13 @@ def prepare(machine):
 
 
 def shot_sequence(machine, sc, view, title_frame):
-    """Keep the disk in close-up throughout insertion, then cut to the CRT."""
+    """Keep the front panel visible for the mechanical sounds, then cut to the CRT."""
     # view() always moves the same camera. Snapshot both its pose and lens
     # before composing the next shot, leaving the original as the CRT camera.
     original = sc.camera
     shots = {}
-    for angle, name in (("desk", "Desk"), ("deck", "Drive"), ("play", "Trinitron")):
+    case, display = ("Case", "RGB") if machine == "dtk" else ("Drive", "Trinitron")
+    for angle, name in (("desk", "Desk"), ("deck", case), ("play", display)):
         view(angle)
         original.data.shift_x = 0
         if angle == "play":
@@ -78,6 +79,8 @@ def shot_sequence(machine, sc, view, title_frame):
     if machine == "amiga":
         cuts.extend([(109, "deck"), (143, "desk")])
     cuts.append((title_frame - 22, "play"))
+    if machine == "dtk":
+        cuts = [(1, "desk"), (27, "deck"), (54, "desk"), (79, "play")]
     for frame, angle in cuts:
         sc.timeline_markers.new("Shot • " + angle, frame=frame).camera = shots[angle]
     sc.camera = shots["desk"]
@@ -85,8 +88,11 @@ def shot_sequence(machine, sc, view, title_frame):
 
 def save(machine, sc, view, project, out):
     """Store the editable film with timed shots, packed CRT frames and drive audio."""
-    title = "Skywake" if machine == "amiga" else "Coast 64"
-    title_frame = 193 if machine == "amiga" else 157
+    title, title_frame, number = {
+        "c64": ("Coast 64", 157, 2),
+        "amiga": ("Skywake", 193, 3),
+        "dtk": ("Volt", 148, 4),
+    }[machine]
     shot_sequence(machine, sc, view, title_frame)
     bpy.ops.object.select_all(action="DESELECT")
     fonts = [o for o in sc.objects if o.type == "FONT"]
@@ -104,7 +110,19 @@ def save(machine, sc, view, project, out):
             area.spaces.active.shading.use_scene_world = True
     import timeline
 
-    timeline._screen(bpy.data.objects["Sony • 14 inch Trinitron"], out / "atlas.png")
+    tube = "RGB monitor" if machine == "dtk" else "Sony • 14 inch Trinitron"
+    timeline._screen(bpy.data.objects[tube], out / "atlas.png")
+    if machine == "dtk":
+        # Derive the lens emission from the same access times as Web Audio.
+        lamp = bpy.data.objects["DriveLED"].active_material.node_tree
+        strength = lamp.nodes["Principled BSDF"].inputs["Emission Strength"]
+        previous = None
+        for frame, active in enumerate(json.loads((out / "activity.json").read_text()), 1):
+            if previous != active:
+                strength.default_value = 10 if active else 0.2
+                strength.keyframe_insert(data_path="default_value", frame=frame)
+                previous = active
+        timeline._interpolate(lamp, "CONSTANT")
     nodes = bpy.data.objects["Phosphor"].active_material.node_tree.nodes
     screen = next(node for node in nodes if node.type == "TEX_IMAGE")
     screen.name = screen.label = title + " • CRT"
@@ -118,11 +136,12 @@ def save(machine, sc, view, project, out):
     )
     strip.sound.pack()
     start = 31
-    for name, axis, offset, duration in (
-        [("SystemDisk", 0, 0, 0.9), ("GameDisk", 1, 5.6, 0.9)]
-        if machine == "amiga"
-        else [("GameDisk", 1, 0, 0.68), ("DriveLever", 1, 0.70, 0.2)]
-    ):
+    movement = {
+        "amiga": [("SystemDisk", 0, 0, 0.9), ("GameDisk", 1, 5.6, 0.9)],
+        "c64": [("GameDisk", 1, 0, 0.68), ("DriveLever", 1, 0.70, 0.2)],
+        "dtk": [],
+    }
+    for name, axis, offset, duration in movement[machine]:
         item = bpy.data.objects.get(name)
         if not item:
             continue
@@ -145,14 +164,15 @@ def save(machine, sc, view, project, out):
     sc.render.resolution_x = 2560
     sc.render.resolution_y = 1600
     bpy.context.preferences.filepaths.save_version = 0
-    filename = "Exhibit 02.blend" if machine == "c64" else "Exhibit 03.blend"
+    filename = f"Exhibit {number:02d}.blend"
     bpy.ops.wm.save_as_mainfile(
         filepath=str(project / "blender" / filename), compress=True, relative_remap=False
     )
 
 
 def generate(machine, sc, args, view, out, project):
-    prepare(machine)
+    if machine != "dtk":
+        prepare(machine)
     if "motion" in args:
         import insertion
 
@@ -167,7 +187,8 @@ def generate(machine, sc, args, view, out, project):
     sc.render.use_persistent_data = True
     angle_map = {}
     for angle in ("desk", "deck", "play"):
-        pose(machine, 0, 0, 0)
+        if machine != "dtk":
+            pose(machine, 0, 0, 0)
         mapping = view(angle)
         angle_map[angle] = mapping
         if angle not in args:
@@ -193,7 +214,7 @@ def generate(machine, sc, args, view, out, project):
                 )
 
         render(angle)
-        if angle == "play" or not final:
+        if angle == "play" or not final or machine == "dtk":
             continue
         if machine == "amiga":
             pose(machine, 0, 1, 0)

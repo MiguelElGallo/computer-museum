@@ -27,6 +27,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const rooms = {
   atari: { file: 'exhibit.glb', target: [0, 0.107, -0.049], eye: [0.32, 0.62, 1.15] },
   c64: { file: 'c64.glb', target: [0.007, 0.095, -0.046], eye: [0.372, 0.67, 1.25] },
+  dtk: { file: 'dtk.glb', target: [0, 0.19, 0.025], eye: [0.48, 0.74, 1.53] },
   amiga: { file: 'amiga.glb', target: [-0.05, 0.084, -0.014], eye: [0.363, 0.723, 1.41] },
 };
 
@@ -65,6 +66,8 @@ function walnut(model) {
   // The A500 origin sits at its front left. The 1541's spare disk rests
   // on the drive, so its shadow comes from the overhead light alone.
   const footprints = [
+    ['DTK', 0.445, 0.41, -0.205],
+    ['Enhanced_keyboard', 0.465, 0.18],
     ['Sony', 0.345, 0.289, -0.154],
     ['Atari', 0.34, 0.225],
     ['Program', 0.131, 0.168],
@@ -273,7 +276,12 @@ export async function createOrbit(container, screenCanvas, machine = 'atari') {
     });
     if (!image) throw new Error('The exhibit model has no CRT screen.');
 
-    const floppy = machine === 'atari' ? null : floppyTransport(model, machine);
+    const drive =
+      machine === 'atari'
+        ? null
+        : machine === 'dtk'
+          ? activityLamp(model, 'DriveLED', 'HDD', 0xff320c)
+          : floppyTransport(model, machine);
     const play = model.getObjectByName('PlayKey');
     const keyHeight = play?.position.y;
     const reels = ['ReelLeft', 'ReelRight'].map((name, i) => {
@@ -320,7 +328,7 @@ export async function createOrbit(container, screenCanvas, machine = 'atari') {
     });
     function update(seconds, playing, progress, elapsed = 0) {
       if (disposed) return;
-      if (floppy?.(progress, elapsed)) {
+      if (drive?.(progress, elapsed)) {
         renderer.shadowMap.needsUpdate = true;
         dirty = true;
       }

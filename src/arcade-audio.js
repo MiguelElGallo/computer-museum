@@ -35,6 +35,39 @@ export function createArcadeAudio(ctx, bus, machine, pcm) {
     paused = value;
     mixer.gain.setTargetAtTime(value ? 0 : 1, ctx.currentTime, 0.015);
   }
+  if (machine === 'dtk') {
+    // One speaker, one square wave. Stepped timer divisors give the short
+    // sweeps a distinctive PC buzz. A new effect cuts off the previous one.
+    const cues = {
+      start: [270, 1140, 0.14],
+      hit: [540, 380, 0.058],
+      wall: [860, 670, 0.032],
+      point: [440, 1740, 0.18],
+      crash: [370, 72, 0.32],
+      win: [245, 1960, 0.4],
+    };
+    function fx(type) {
+      const [from, to, duration] = cues[type];
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(),
+        envelope = ctx.createGain();
+      osc.type = 'square';
+      const steps = Math.ceil(duration / 0.014);
+      for (let i = 0; i < steps; i++) {
+        const hz = from * (to / from) ** (i / (steps - 1));
+        const divisor = Math.round(1193182 / hz);
+        osc.frequency.setValueAtTime(1193182 / divisor, now + (i * duration) / steps);
+      }
+      envelope.gain.setValueAtTime(0.053, now);
+      envelope.gain.setValueAtTime(0.053, now + duration - 0.007);
+      envelope.gain.linearRampToValueAtTime(0, now + duration);
+      envelope.connect(mixer);
+      sound(0, osc, envelope);
+      osc.onended = () => envelope.disconnect();
+      osc.stop(now + duration);
+    }
+    return { fx, pause, stop };
+  }
   if (machine === 'c64') {
     // Two SID-like engine voices, one remaining oscillator for cues.
     const filter = ctx.createBiquadFilter();

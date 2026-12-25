@@ -1,14 +1,12 @@
 // Feed the original game and decoded audio into a single packed texture.
 import fs from 'node:fs';
-import { createFloppy } from '../src/floppy.js';
 import { chromium } from 'playwright';
-import { games } from '../src/games.js';
-import { createTape, encodeWav } from '../src/tape.js';
+import { createMedia } from '../src/games.js';
+import { encodeWav } from '../src/tape.js';
 const job = process.env.JOB;
 if (!job) throw Error('Set JOB to an external scratch directory');
 const machine = process.argv[2] || 'atari';
-const { payload } = games[machine];
-const tape = machine === 'atari' ? createTape(payload) : createFloppy(machine, payload);
+const tape = createMedia(machine);
 const out = job + '/renders' + (machine === 'atari' ? '' : '/' + machine);
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(machine === 'atari' ? job + '/star-run.wav' : out + '/drive.wav', encodeWav(tape));
@@ -23,12 +21,10 @@ try {
   await page.goto(new URL('atlas.html', process.env.MUSEUM_URL || 'http://127.0.0.1:5185/').href);
   const atlas = await page.evaluate(async (machine) => {
     const { createDisplay } = await import('/src/display.js');
-    const { games } = await import('/src/games.js');
-    const { createGame, payload } = games[machine];
+    const { games, createMedia } = await import('/src/games.js');
+    const { createGame } = games[machine];
     const { createArcadeAudio, loadMusic } = await import('/src/arcade-audio.js');
-    const { createTape } = await import('/src/tape.js');
-    const { createFloppy } = await import('/src/floppy.js');
-    const tape = machine === 'atari' ? createTape(payload) : createFloppy(machine, payload);
+    const tape = createMedia(machine);
     const glass = document.createElement('canvas');
     glass.width = 960;
     glass.height = 720;
@@ -38,17 +34,28 @@ try {
     const game = createGame(display.game, tape.decode(), (type, value) =>
       cues.push({ time: clock, type, value }),
     );
+    const activity = [];
     const atlas = document.createElement('canvas');
     atlas.width = 320 * 16;
     atlas.height = 240 * 16;
     const ctx = atlas.getContext('2d');
     for (let i = 0; i < 256; i++) {
       const t = i / 15 - 2;
+      if (machine === 'dtk') activity.push(t >= 0 && tape.progress(t).active);
       const mode = t < 0 ? 'ready' : t < tape.duration ? 'loading' : 'game';
       if (mode === 'game') {
         clock = t - tape.duration;
         const fly = clock - 1.6;
-        game.update(1 / 15, fly >= 0 && fly % 0.8 < 0.4);
+        // A short recorded left/right sequence returns the ball between fuse strikes.
+        const axis =
+          machine !== 'dtk'
+            ? 0
+            : (i >= 183 && i <= 189) || (i >= 229 && i <= 232)
+              ? 1
+              : i >= 204 && i <= 210
+                ? -1
+                : 0;
+        game.update(1 / 15, fly >= 0 && fly % 0.8 < 0.4, axis);
         game.render();
       }
       display.draw(mode, t, tape, (1000 * i) / 15);
@@ -78,9 +85,10 @@ try {
       });
     }
     const rendered = await offline.startRendering();
-    return { png, pcm: Array.from(rendered.getChannelData(0)) };
+    return { png, activity, pcm: Array.from(rendered.getChannelData(0)) };
   }, machine);
   fs.writeFileSync(out + '/atlas.png', Buffer.from(atlas.png, 'base64'));
+  if (machine === 'dtk') fs.writeFileSync(out + '/activity.json', JSON.stringify(atlas.activity));
   if (atlas.pcm) {
     const pcm = new Float32Array(tape.pcm.length + atlas.pcm.length);
     pcm.set(tape.pcm);

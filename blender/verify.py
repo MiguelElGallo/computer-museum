@@ -1,5 +1,6 @@
 """Reopen the requested exhibit, check media and motion, render evidence for V1."""
 
+import json
 import os
 import sys
 import wave
@@ -51,8 +52,8 @@ def verify_disk_room(sc, machine, title):
 
 args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 machine = args[0] if args else "atari"
-title = {"atari": "Star Run", "c64": "Coast 64", "amiga": "Skywake"}[machine]
-number = {"atari": 1, "c64": 2, "amiga": 3}[machine]
+title = {"atari": "Star Run", "c64": "Coast 64", "amiga": "Skywake", "dtk": "Volt"}[machine]
+number = {"atari": 1, "c64": 2, "amiga": 3, "dtk": 4}[machine]
 job = Path(os.environ["JOB"]).resolve()
 assert Path(bpy.app.tempdir).resolve().is_relative_to(job)
 print("Blender tempdir", bpy.app.tempdir, flush=True)
@@ -87,7 +88,21 @@ else:
     source = directory / "drive.wav"
     assert atlas.packed_file.data == (directory / "atlas.png").read_bytes()
     assert strip.sound.packed_file.data == source.read_bytes()
-    verify_disk_room(sc, machine, title)
+    if machine == "dtk":
+        assert "GameDisk" not in sc.objects
+        for frame, name in [(1, "Desk"), (27, "Case"), (54, "Desk"), (79, "RGB")]:
+            sc.frame_set(frame)
+            assert sc.camera.name == name
+        assert sc.timeline_markers["Volt"].frame == 148
+        lamp = sc.objects["DriveLED"].active_material.node_tree
+        strength = lamp.nodes["Principled BSDF"].inputs["Emission Strength"]
+        activity = json.loads((directory / "activity.json").read_text())
+        assert any(activity)
+        for frame, lit in enumerate(activity[:255], 1):
+            sc.frame_set(frame)
+            assert (strength.default_value > 1) == lit, frame
+    else:
+        verify_disk_room(sc, machine, title)
 print("Verified", len(sc.objects), "objects, packed screen and sound.", flush=True)
 
 # Verify the actual mix, even if the source file is no longer available.
