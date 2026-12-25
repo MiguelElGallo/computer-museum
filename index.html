@@ -4,15 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#111313" />
-    <title>Atari 65XE · Computer Museum</title>
+    <title>Computer Museum · Choose a room</title>
     <link rel="icon" href="/mark.svg" />
-    <link rel="preload" as="image" href="/desk.webp" />
     <meta
       name="description"
-      content="Explore a 1985 Atari 65XE in 3D. Load Star Run from a compact cassette and play on a Sony Trinitron."
+      content="Explore the Atari 65XE, Commodore 64 and Amiga 500 in 3D. Hear each machine load Star Run from a cassette or floppy disk and play on a Sony Trinitron."
     />
   </head>
-  <body data-view="desk" data-mode="ready">
+  <body data-room="rooms" data-view="desk" data-mode="ready">
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="i-sound" viewBox="0 0 24 24">
         <path d="M3 9h4l5-4v14l-5-4H3zM16 8.4a5 5 0 0 1 0 7.2M19 5a9.5 9.5 0 0 1 0 14" />
@@ -45,6 +44,14 @@
         <circle cx="17" cy="10.5" r="2" />
         <path d="M7 12.5h10M6 19l1.5-3h9l1.5 3" />
       </symbol>
+      <symbol id="i-floppy" viewBox="0 0 24 24">
+        <path d="M3 3h18v5h-1.6v3H21v10H3zM6 3v4h8V3M12 16v2" />
+        <circle cx="12" cy="12" r="2.4" />
+      </symbol>
+      <symbol id="i-disk" viewBox="0 0 24 24">
+        <path d="M3 3h15l3 3v15H3zM7 3v6h9V3m-3 1v3M6 21v-8h12v8" />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></symbol>
       <symbol id="i-desk" viewBox="0 0 24 24">
         <rect x="5" y="3" width="14" height="11" rx="1.8" />
         <path d="M2 20 4 17h16l2 3H2zM15.8 6.5v4" />
@@ -59,25 +66,120 @@
       <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1.8 6.1M4 5v6h6" /></symbol>
     </svg>
 
-    <main aria-label="Interactive Atari 65XE exhibit">
-      <div id="stage" tabindex="-1">
-        <div id="scene">
-          <img
-            id="photo"
-            src="/desk.webp"
-            draggable="false"
-            alt="Atari 65XE connected to a 14-inch Sony Trinitron and a program recorder holding a Star Run compact cassette"
-          />
-          <canvas id="glass" width="960" height="720" aria-label="Sony Trinitron display"></canvas>
-          <div id="reels" aria-hidden="true">
-            <canvas width="96" height="96"></canvas><canvas width="96" height="96"></canvas>
-          </div>
-          <button id="piano" tabindex="-1" aria-label="Press the recorder's Play key"></button>
+    <main aria-label="Computer Museum">
+      <section id="gallery" aria-labelledby="galleryTitle">
+        <h1 id="galleryTitle">Choose a room</h1>
+        <p>Load and play <strong>Star Run</strong> on three home computers from the 1980s.</p>
+        <div class="rooms">
+          <a href="#atari">
+            <div class="print"><img alt="" data-portrait="atari" width="1100" height="920" /></div>
+            <div class="caption">
+              <div class="year">Room 01 <i></i> 1985</div>
+              <h2>Atari 65XE</h2>
+              <div class="format">
+                <svg><use href="#i-cassette" /></svg>Compact cassette
+              </div>
+            </div>
+            <svg class="arrow"><use href="#i-arrow" /></svg>
+          </a>
+          <a href="#c64">
+            <div class="print"><img alt="" data-portrait="c64" width="1100" height="920" /></div>
+            <div class="caption">
+              <div class="year">Room 02 <i></i> 1982</div>
+              <h2>Commodore 64</h2>
+              <div class="format">
+                <svg><use href="#i-floppy" /></svg>5¼-inch floppy disk
+              </div>
+            </div>
+            <svg class="arrow"><use href="#i-arrow" /></svg>
+          </a>
+          <a href="#amiga">
+            <div class="print"><img alt="" data-portrait="amiga" width="1100" height="920" /></div>
+            <div class="caption">
+              <div class="year">Room 03 <i></i> 1987</div>
+              <h2>Amiga 500</h2>
+              <div class="format">
+                <svg><use href="#i-disk" /></svg>Dual 3½-inch drives
+              </div>
+            </div>
+            <svg class="arrow"><use href="#i-arrow" /></svg>
+          </a>
         </div>
-        <div id="orbit" hidden></div>
+      </section>
+      <div id="exhibit" hidden>
+        <div id="stage" tabindex="-1">
+          <div id="scene">
+            <img
+              id="photo"
+              draggable="false"
+              alt="Atari 65XE connected to a 14-inch Sony Trinitron and a program recorder holding a Star Run compact cassette"
+            />
+            <canvas id="glass" width="960" height="720" aria-label="Sony Trinitron display"></canvas>
+            <div id="reels" aria-hidden="true">
+              <canvas width="96" height="96"></canvas><canvas width="96" height="96"></canvas>
+            </div>
+            <button id="piano" tabindex="-1" aria-label="Press the recorder's Play key"></button>
+          </div>
+          <div id="orbit" hidden></div>
+        </div>
+        <div class="shade"></div>
+        <section class="intro" aria-label="Atari 65XE">
+          <h1>Atari 65XE</h1>
+          <div class="spec"><span>1985</span><i></i>8-bit home computer</div>
+        </section>
+        <div class="transport">
+          <button id="load">
+            <svg><use href="#i-play" /></svg><span>Load from tape</span>
+          </button>
+          <div class="tape-label">
+            <svg><use href="#i-cassette" /></svg><span>Star Run</span><i></i
+            ><span id="formatDetail">Side A</span>
+          </div>
+        </div>
+
+        <section id="progress" hidden aria-label="Cassette playback">
+          <div>
+            <svg><use href="#i-cassette" /></svg>Star Run<span id="clock"></span>
+          </div>
+          <progress value="0" max="1" aria-label="Loading Star Run"></progress>
+          <div>
+            <span id="phase">Starting recorder</span
+            ><button id="stop">
+              <svg><use href="#i-stop" /></svg>Stop
+            </button>
+          </div>
+        </section>
+        <div id="gameTools" hidden>
+          <button id="eject">
+            <svg><use href="#i-reset" /></svg><span>Reset Atari</span>
+          </button>
+          <span class="hint">Hold <kbd>Space</kbd> or touch the screen to rise</span>
+        </div>
+        <div id="explore" hidden>
+          <span class="hint">Drag to rotate · Scroll or pinch to zoom</span>
+          <button id="reset">
+            <svg><use href="#i-reset" /></svg>Reset view
+          </button>
+        </div>
+        <nav aria-label="Exhibit views">
+          <button data-angle="desk" aria-pressed="true">
+            <svg><use href="#i-desk" /></svg>Desk
+          </button>
+          <button data-angle="deck" aria-pressed="false">
+            <svg><use href="#i-cassette" /></svg><span>Cassette</span>
+          </button>
+          <button data-angle="play" aria-pressed="false">
+            <svg><use href="#i-screen" /></svg>Screen
+          </button>
+          <button data-angle="orbit" aria-pressed="false">
+            <svg><use href="#i-cube" /></svg>3D view
+          </button>
+        </nav>
       </div>
-      <div class="shade"></div>
-      <div class="brand"><img src="/mark.svg" alt="" />Computer Museum</div>
+      <a class="brand" id="back" href="#rooms" hidden
+        ><svg><use href="#i-arrow" /></svg>All rooms</a
+      >
+      <div class="brand" id="museum"><img src="/mark.svg" alt="" />Computer Museum</div>
       <header>
         <button id="info" aria-label="Exhibit notes" aria-haspopup="dialog">
           <svg><use href="#i-info" /></svg><span>Exhibit notes</span>
@@ -91,57 +193,6 @@
         </button>
       </header>
 
-      <section class="intro" aria-label="Atari 65XE">
-        <h1>Atari 65XE</h1>
-        <div class="spec"><span>1985</span><i></i>8-bit home computer</div>
-      </section>
-      <div class="transport">
-        <button id="load">
-          <svg><use href="#i-play" /></svg><span>Load from tape</span>
-        </button>
-        <div class="tape-label">
-          <svg><use href="#i-cassette" /></svg><span>Star Run</span><i></i>Side A
-        </div>
-      </div>
-
-      <section id="progress" hidden aria-label="Cassette playback">
-        <div>
-          <svg><use href="#i-cassette" /></svg>Star Run<span id="clock"></span>
-        </div>
-        <progress value="0" max="1" aria-label="Loading Star Run"></progress>
-        <div>
-          <span id="phase">Starting recorder</span
-          ><button id="stop">
-            <svg><use href="#i-stop" /></svg>Stop
-          </button>
-        </div>
-      </section>
-      <div id="gameTools" hidden>
-        <button id="eject">
-          <svg><use href="#i-reset" /></svg>Reset Atari
-        </button>
-        <span class="hint">Hold <kbd>Space</kbd> or touch the screen to rise</span>
-      </div>
-      <div id="explore" hidden>
-        <span class="hint">Drag to rotate · Scroll or pinch to zoom</span>
-        <button id="reset">
-          <svg><use href="#i-reset" /></svg>Reset view
-        </button>
-      </div>
-      <nav aria-label="Exhibit views">
-        <button data-angle="desk" aria-pressed="true">
-          <svg><use href="#i-desk" /></svg>Desk
-        </button>
-        <button data-angle="deck" aria-pressed="false">
-          <svg><use href="#i-cassette" /></svg>Cassette
-        </button>
-        <button data-angle="play" aria-pressed="false">
-          <svg><use href="#i-screen" /></svg>Screen
-        </button>
-        <button data-angle="orbit" aria-pressed="false">
-          <svg><use href="#i-cube" /></svg>3D view
-        </button>
-      </nav>
       <p id="notice" role="status" hidden></p>
       <div class="sr" id="status" aria-live="polite">Ready to load Star Run.</div>
     </main>
@@ -151,28 +202,64 @@
         <svg><use href="#i-close" /></svg>
       </button>
       <h2 id="notesHeading">Atari 65XE</h2>
-      <div class="spec"><span>1985</span><i></i>64 KB RAM<i></i>8-bit</div>
-      <p>
-        The computer is inside the keyboard. The 14-inch Sony Trinitron is its display. Beside it sits a
-        portable program recorder with the same kind of cassette you’d use to make a mixtape.
-      </p>
-      <h3>Listen to the data</h3>
-      <p>
-        Two tones on the tape represent zeros and ones. After the beep and the clack of the Play key,
-        listen for three bursts from the TV speaker. Two carry the ship, colors and course for
-        <em>Star Run</em>. The last marks the end of the file.
-      </p>
-      <p>
-        This exhibit decodes the synthesized audio at 600 baud. A browser game engine runs the original
-        game. The models are reconstructions.
-      </p>
-      <label class="timing"
-        ><input id="timing" type="checkbox" /><span
-          >Play the full 20-second tape leader<small
-            >Extends the next load from 9.7 to 28.45 seconds.</small
-          ></span
-        ></label
-      >
+      <div id="notes-atari">
+        <div class="spec"><span>1985</span><i></i>64 KB RAM<i></i>8-bit</div>
+        <p>
+          The computer is inside the keyboard. The 14-inch Sony Trinitron is its display. Beside it sits
+          a portable program recorder with the same kind of cassette you’d use to make a mixtape.
+        </p>
+        <h3>Listen to the data</h3>
+        <p>
+          Two tones on the tape represent zeros and ones. After the beep and the clack of the Play key,
+          listen for three bursts from the TV speaker. Two carry the ship, colors and course for
+          <em>Star Run</em>. The last marks the end of the file.
+        </p>
+        <p>
+          This exhibit decodes the synthesized audio at 600 baud. A browser game engine runs the original
+          game. The models are reconstructions.
+        </p>
+        <label class="timing"
+          ><input id="timing" type="checkbox" /><span
+            >Play the full 20-second tape leader<small
+              >Extends the next load from 9.7 to 28.45 seconds.</small
+            ></span
+          ></label
+        >
+      </div>
+      <div id="notes-c64" hidden>
+        <div class="spec"><span>1982</span><i></i>64 KB RAM<i></i>8-bit</div>
+        <p>
+          Slide the flexible 5¼-inch disk into the 1541-II and turn the lever to lock it. The disk spins
+          inside its square jacket.
+        </p>
+        <h3>Listen for the drive head</h3>
+        <p>
+          Watch the load command appear on the TV. The <strong>8</strong> in the command tells the
+          computer which drive to use. The motor spins up, then the head steps between tracks to find
+          <em>Star Run</em>.
+        </p>
+        <p>
+          This reconstruction uses synthesized sounds and a virtual disk containing the game data. The
+          browser simulates BASIC and runs the game.
+        </p>
+      </div>
+      <div id="notes-amiga" hidden>
+        <div class="spec"><span>1987</span><i></i>512 KB RAM<i></i>Motorola 68000</div>
+        <p>
+          The Amiga has a 3½-inch drive on the right side of the keyboard. An external drive lets you
+          keep the system disk in place while you load a game.
+        </p>
+        <h3>Two drives, two jobs</h3>
+        <p>
+          <strong>DF0</strong> reads the blue system disk and starts the Workbench desktop. Then
+          <strong>DF1</strong> reads <em>Star Run</em> from the red disk. Listen for the change in pitch
+          as the second motor starts.
+        </p>
+        <p>
+          This reconstruction simulates Workbench 1.3 and the drive sounds. The browser reads the desktop
+          and game data from two virtual disks.
+        </p>
+      </div>
       <button id="download">
         <svg><use href="#i-cassette" /></svg>Save loading sound (.wav)
       </button>

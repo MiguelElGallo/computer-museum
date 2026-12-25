@@ -17,4 +17,6 @@ export TEMP="$JOB/temp" TMP="$JOB/temp" TMPDIR="$JOB/temp" XDG_CACHE_HOME="$JOB/
 blender -b --factory-startup -o "$JOB/renders/render_" --python-exit-code 1 --python blender/build.py -- "$@"
 if [ "${1:-}" = "save" ]; then
   blender -b --factory-startup -o "$JOB/renders/check_" --python-exit-code 1 --python blender/verify.py
+elif [ "${2:-}" = "animation" ]; then
+  blender -b --factory-startup -o "$JOB/renders/check_" --python-exit-code 1 --python blender/verify.py -- "$1"
 fi

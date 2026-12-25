@@ -22,6 +22,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+// Reset poses leave room for the open drive and disk on the right. Coordinates
+// here and below are in metres, after Blender's Z-up to glTF Y-up conversion.
+const rooms = {
+  atari: { file: 'exhibit.glb', target: [0, 0.107, -0.049], eye: [0.32, 0.62, 1.15] },
+  c64: { file: 'c64.glb', target: [0.007, 0.095, -0.046], eye: [0.372, 0.67, 1.25] },
+  amiga: { file: 'amiga.glb', target: [-0.05, 0.084, -0.014], eye: [0.363, 0.723, 1.41] },
+};
+
 // Bake grain and soft contact shadows once. The overhead light supplies the
 // finer cast shadows, including the cables and the raised lettering.
 function walnut(model) {
@@ -53,16 +61,24 @@ function walnut(model) {
   }
   ctx.putImageData(image, 0, 0);
 
-  // Base widths, depths and local centre offsets in metres, as in Blender.
+  // Width, depth and local Z/X offsets for each object touching the desk.
+  // The A500 origin sits at its front left. The 1541's spare disk rests
+  // on the drive, so its shadow comes from the overhead light alone.
   const footprints = [
     ['Sony', 0.345, 0.289, -0.154],
-    ['Atari', 0.34, 0.225, 0],
-    ['Program', 0.131, 0.168, 0],
-    ['Spare', 0.1, 0.064, 0],
+    ['Atari', 0.34, 0.225],
+    ['Program', 0.131, 0.168],
+    ['Spare_compact', 0.1, 0.064],
+    ['Commodore_64', 0.395, 0.205],
+    ['Commodore_1541', 0.181, 0.25],
+    ['Amiga_500', 0.466, 0.295, -0.151, 0.237],
+    ['External_drive_DF1', 0.135, 0.174],
+    ['Spare_35', 0.09, 0.094],
+    ['Tank_mouse', 0.064, 0.1],
   ];
   const half = size / 2;
   const scale = size / width;
-  for (const [prefix, w, d, offset] of footprints) {
+  for (const [prefix, w, d, z = 0, x = 0] of footprints) {
     const item = model.children.find((node) => node.name.startsWith(prefix));
     if (!item) continue;
     ctx.save();
@@ -72,7 +88,7 @@ function walnut(model) {
     ctx.fillStyle = '#25140d';
     for (const blur of [20, 6]) {
       ctx.shadowBlur = blur;
-      ctx.fillRect((-w / 2) * scale, (offset - d / 2) * scale, w * scale, d * scale);
+      ctx.fillRect((x - w / 2) * scale, (z - d / 2) * scale, w * scale, d * scale);
     }
     ctx.restore();
   }
@@ -131,7 +147,60 @@ function illuminate(scene, renderer) {
   return env;
 }
 
-export async function createOrbit(container, screenCanvas) {
+function activityLamp(model, name, drive, color) {
+  const lamp = model.getObjectByName(name);
+  const { material } = lamp;
+  const idle = material.emissive.clone();
+  const lit = new Color(color).multiplyScalar(3);
+  // A small pool of reflected light falls on the surrounding faceplate.
+  const spill = new PointLight(color, 0, 0.025);
+  spill.position[drive === 'DF0:' ? 'y' : 'z'] = 0.006;
+  lamp.add(spill);
+  return (progress) => {
+    const active = progress?.active && progress.drive === drive;
+    material.emissive.copy(active ? lit : idle);
+    spill.intensity = active ? 0.000055 : 0;
+  };
+}
+
+function floppyTransport(model, machine) {
+  const amiga = machine === 'amiga';
+  const disk = model.getObjectByName('GameDisk');
+  const system = model.getObjectByName('SystemDisk');
+  const lever = model.getObjectByName('DriveLever');
+  const openZ = disk.position.z;
+  const openX = system?.position.x;
+  const openAngle = lever?.rotation.z;
+  const lamps = amiga
+    ? [
+        activityLamp(model, 'DRIVE_indicator', 'DF0:', 0xff950d),
+        activityLamp(model, 'Drive_activity', 'DF1:', 0xff950d),
+      ]
+    : [activityLamp(model, 'DriveLED', '1541', 0xff320c)];
+
+  // Reconstruct from the original pose so seeking, stopping, and entering
+  // the viewer midway through a load all give the same physical positions.
+  return (progress, elapsed) => {
+    const z = openZ - (amiga ? 0.057 : 0.105) * (progress?.game ?? 0);
+    let moved = disk.position.z !== z;
+    disk.position.z = z;
+    if (amiga) {
+      const x = openX - 0.056 * (progress?.os ?? 0);
+      moved ||= system.position.x !== x;
+      system.position.x = x;
+    } else {
+      const lock = progress ? Math.max(0, Math.min(1, (elapsed - 0.7) / 0.2)) : 0;
+      const angle = openAngle + (lock * Math.PI) / 2;
+      moved ||= lever.rotation.z !== angle;
+      lever.rotation.z = angle;
+    }
+    for (const light of lamps) light(progress);
+    return moved;
+  };
+}
+
+export async function createOrbit(container, screenCanvas, machine = 'atari') {
+  const { file, eye, target } = rooms[machine];
   const scene = new Scene();
   const camera = new PerspectiveCamera(28, 1, 0.002, 8);
   const renderer = new WebGLRenderer({ antialias: true });
@@ -176,7 +245,7 @@ export async function createOrbit(container, screenCanvas) {
 
   try {
     const { scene: model } = await new GLTFLoader().loadAsync(
-      window.museumFiles?.model ?? new URL('exhibit.glb', document.baseURI).href,
+      window.museumFiles?.[file] ?? new URL(file, document.baseURI).href,
     );
     scene.background = new Color(0x152425);
     scene.fog = new Fog(scene.background, 1.65, 2.35);
@@ -204,6 +273,7 @@ export async function createOrbit(container, screenCanvas) {
     });
     if (!image) throw new Error('The exhibit model has no CRT screen.');
 
+    const floppy = machine === 'atari' ? null : floppyTransport(model, machine);
     const play = model.getObjectByName('PlayKey');
     const keyHeight = play?.position.y;
     const reels = ['ReelLeft', 'ReelRight'].map((name, i) => {
@@ -221,12 +291,12 @@ export async function createOrbit(container, screenCanvas) {
     controls.enableDamping = true;
     controls.dampingFactor = 0.12;
     const low = new Vector3(-0.34, 0.008, -0.42);
-    const high = new Vector3(0.34, 0.3, 0.32);
+    const high = new Vector3(0.39, 0.32, 0.33);
     function reset() {
       controls.enableDamping = false;
       controls.update();
-      controls.target.set(0, 0.107, -0.049);
-      camera.position.set(0.32, 0.62, 1.15);
+      controls.target.set(...target);
+      camera.position.set(...eye);
       controls.update();
       controls.enableDamping = true;
     }
@@ -248,8 +318,12 @@ export async function createOrbit(container, screenCanvas) {
     controls.addEventListener('change', () => {
       dirty = true;
     });
-    function update(seconds, playing) {
+    function update(seconds, playing, progress, elapsed = 0) {
       if (disposed) return;
+      if (floppy?.(progress, elapsed)) {
+        renderer.shadowMap.needsUpdate = true;
+        dirty = true;
+      }
       if (play) play.position.y = keyHeight - (playing ? 0.0038 : 0);
       for (const { reel, phase, speed } of reels) {
         if (reel) reel.rotation.y = phase + seconds * speed;

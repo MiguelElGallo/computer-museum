@@ -1,5 +1,5 @@
 import { build } from 'vite';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { payload } from '../src/game.js';
 import { createTape, encodeWav } from '../src/tape.js';
 
@@ -17,15 +17,17 @@ const result = await build({
 const file = (type) => result.output.find((f) => f.fileName.endsWith(type));
 const data = (name, mime) =>
   'data:' + mime + ';base64,' + readFileSync('public/' + name).toString('base64');
-const files = { model: data('exhibit.glb', 'model/gltf-binary') };
-for (const view of ['desk', 'deck', 'play', 'pressed']) files[view] = data(view + '.webp', 'image/webp');
+const files = {};
+for (const name of readdirSync('public')) {
+  if (name.endsWith('.webp')) files[name] = data(name, 'image/webp');
+  if (name.endsWith('.glb')) files[name] = data(name, 'model/gltf-binary');
+}
 const licenses = readFileSync('public/third-party.txt', 'utf8');
 let html = file('.html')
   .source.replace(/<script[^>]+src="[^"]+"[^>]*><\/script>/, '')
   .replace(/<link[^>]+rel="stylesheet"[^>]+>/, () => '<style>' + file('.css').source + '</style>')
   .replace(/<link[^>]+rel="preload"[^>]+>/g, '')
   .replaceAll('/mark.svg', data('mark.svg', 'image/svg+xml'))
-  .replace('/desk.webp', files.desk)
   .replace(
     '</body>',
     () =>
