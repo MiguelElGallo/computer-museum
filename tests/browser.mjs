@@ -1,11 +1,16 @@
 import { chromium } from 'playwright';
 import { strict as assert } from 'node:assert';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const portable = pathToFileURL(resolve('dist/Computer Museum.html')).href;
 const out = process.env.MUSEUM_SHOTS;
+const machines = [
+  { room: 'atari', duration: 9.7 },
+  { room: 'c64', duration: 8.4 },
+  { room: 'amiga', duration: 10.8 },
+];
 if (out) mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 const errors = [];
@@ -20,7 +25,7 @@ async function exercise(phone) {
         }
       : { viewport: { width: 1440, height: 900 } },
   );
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   const target = process.env.MUSEUM_URL || portable;
   page.on('pageerror', (err) => {
     errors.push(err.message);
@@ -42,10 +47,13 @@ async function exercise(phone) {
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       const samples = this.buffer.getChannelData(0);
+      // Check the Atari data burst specifically. A prompt beep alone would be insufficient.
+      const listeningWindow =
+        document.body.dataset.room === 'atari' ? samples.subarray(120000, 132000) : samples;
       window.clips.push({
         rate: this.buffer.sampleRate,
         duration: this.buffer.duration,
-        active: samples.subarray(120000, 132000).some((v) => Math.abs(v) > 0.04),
+        active: listeningWindow.some((v) => Math.abs(v) > 0.04),
       });
       return start.apply(this, args);
     };
@@ -56,65 +64,111 @@ async function exercise(phone) {
     await page.waitForTimeout(510);
     await page.screenshot({ path: out + '/' + (phone ? 'phone-' : 'web-') + label + '.png' });
   };
-  const wait = async (mode, view) =>
-    page.waitForSelector('body[data-mode="' + mode + '"][data-view="' + view + '"]');
-  await page.goto(target, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.querySelector('#photo').naturalWidth > 0);
-  await shot('desk');
-  await click('#info');
-  await click('#timing');
-  await click('#close');
-  await click('#load');
-  await wait('loading', 'deck');
-  assert.equal(await page.evaluate(() => window.clips[0].duration), 28.45);
-  await click('#stop');
-  await wait('ready', 'desk');
-  await click('#info');
-  await click('#timing');
-  const download = page.waitForEvent('download');
-  await click('#download');
-  assert.match((await download).suggestedFilename(), /\.wav$/);
-  await click('#close');
-  if (!phone) {
+  const wait = (mode, view) =>
+    page.waitForSelector(`body[data-mode="${mode}"]` + (view ? `[data-view="${view}"]` : ''), {
+      state: 'attached',
+    });
+  async function gallery() {
+    await page.waitForSelector('body[data-room="rooms"]', { state: 'attached' });
+    for (const { room } of machines) await page.waitForSelector(`a[href="#${room}"]`);
+  }
+  async function downloadSound(duration) {
+    const pending = page.waitForEvent('download');
+    await click('#download');
+    const download = await pending;
+    assert.match(download.suggestedFilename(), /\.wav$/);
+    const wav = readFileSync(await download.path());
+    assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+    assert.equal(wav.toString('ascii', 8, 12), 'WAVE');
+    assert.equal(wav.readUInt32LE(24), 48000);
+    assert.equal((wav.length - 44) / wav.readUInt32LE(28), duration);
+  }
+  async function explore(prefix) {
     await click('[data-angle=orbit]');
     await wait('ready', 'orbit');
     await page.mouse.move(700, 510);
     await page.mouse.down();
     await page.mouse.move(851, 650, { steps: 5 });
     await page.mouse.up();
-    await shot('orbit');
+    await shot(prefix + 'orbit');
     await click('#reset');
     await click('[data-angle=desk]');
     await wait('ready', 'desk');
     assert.equal(await page.locator('#orbit canvas').count(), 0);
   }
-  await click('#load');
-  await wait('loading', 'deck');
-  await page.waitForFunction(() => document.querySelector('progress').value > 0.14);
-  await shot('cassette');
-  assert.deepEqual(await page.evaluate(() => window.clips[1]), {
-    rate: 48000,
-    duration: 9.7,
-    active: true,
-  });
-  await wait('loading', 'desk');
-  await shot('loading');
-  await wait('game', 'play');
-  await shot('title');
-  await click('#sound');
-  assert.equal(await page.getAttribute('#sound', 'aria-label'), 'Enable sound');
-  if (phone) await page.touchscreen.tap(200, 350);
-  else await page.keyboard.press('Space');
-  await page.waitForSelector('body.playing');
-  assert.equal(await page.getAttribute('#sound', 'aria-label'), 'Enable sound');
-  await shot('flight');
-  await page.waitForSelector('body:not(.playing)');
-  await page.waitForTimeout(350);
-  if (phone) await page.touchscreen.tap(200, 350);
-  else await page.keyboard.press('ArrowUp');
-  await page.waitForSelector('body.playing');
-  await click('#eject');
-  await wait('ready', 'desk');
+  await page.goto(target, { waitUntil: 'networkidle' });
+  await gallery();
+  await shot('gallery');
+  for (const { room, duration } of machines) {
+    const atari = room === 'atari';
+    const prefix = atari ? '' : room + '-';
+    await click(`a[href="#${room}"]`);
+    await page.waitForSelector(`body[data-room="${room}"] #back[href="#rooms"]`);
+    await wait('ready', 'desk');
+    await page.waitForFunction(() => document.querySelector('#photo').naturalWidth > 0);
+    await shot(prefix + 'desk');
+    await click('#info');
+    if (atari) {
+      await click('#timing');
+      await click('#close');
+      await click('#load');
+      await wait('loading', 'deck');
+      assert.equal(await page.evaluate(() => window.clips[0].duration), 28.45);
+      await click('#stop');
+      await wait('ready', 'desk');
+      await click('#info');
+      await click('#timing');
+    }
+    await downloadSound(duration);
+    await click('#close');
+    if (!phone && (atari || process.env.MUSEUM_ALL_3D === '1')) await explore(prefix);
+
+    // Verify a fresh clip on every load, even if a previous room used the same sound graph.
+    const clipIndex = await page.evaluate(() => window.clips.length);
+    await click('#load');
+    await wait('loading', atari ? 'deck' : undefined);
+    await page.waitForFunction(() => document.querySelector('progress').value > 0.14);
+    if (room === 'amiga') {
+      assert.match(await page.textContent('#phase'), /DF0:/);
+      assert.ok(await page.locator('.drive-lamp').isVisible());
+    }
+    await shot(prefix + (atari ? 'cassette' : 'drive'));
+    assert.deepEqual(await page.evaluate((i) => window.clips[i], clipIndex), {
+      rate: 48000,
+      duration,
+      active: true,
+    });
+    if (atari) await wait('loading', 'desk');
+    else await page.waitForFunction(() => document.querySelector('progress').value > 0.65);
+    if (!atari) {
+      assert.match(await page.textContent('#phase'), room === 'amiga' ? /DF1:/ : /1541/);
+      assert.ok(await page.locator('.drive-lamp').isVisible());
+    }
+    await shot(prefix + 'loading');
+    await wait('game', 'play');
+    await shot(prefix + 'title');
+    if (atari) {
+      await click('#sound');
+      assert.equal(await page.getAttribute('#sound', 'aria-label'), 'Enable sound');
+    }
+    if (phone) await page.touchscreen.tap(200, 350);
+    else await page.keyboard.press('Space');
+    await page.waitForSelector('body.playing');
+    await shot(prefix + 'flight');
+    if (atari) {
+      assert.equal(await page.getAttribute('#sound', 'aria-label'), 'Enable sound');
+      await page.waitForSelector('body:not(.playing)');
+      await page.waitForTimeout(350);
+      if (phone) await page.touchscreen.tap(200, 350);
+      else await page.keyboard.press('ArrowUp');
+      await page.waitForSelector('body.playing');
+      await click('#sound');
+    }
+    await click('#eject');
+    await wait('ready', 'desk');
+    await click('#back');
+    await gallery();
+  }
   await page.close();
   console.log(phone ? 'Mobile touch' : 'Desktop and WebGL', 'passed with', target);
 }

@@ -1,4 +1,7 @@
 import './style.css';
+import './gallery.css';
+import { rooms, asset, prepareViews, createTransport } from './rooms.js';
+import { createFloppy } from './floppy.js';
 import { createTape, encodeWav } from './tape.js';
 import { createGame, payload } from './game.js';
 import { createDisplay, fittings } from './display.js';
@@ -10,8 +13,9 @@ const body = document.body,
   glass = $('#glass'),
   scene = $('#scene'),
   orbit = $('#orbit');
-const display = createDisplay(glass);
+let display, machine, room, preloads, driveState, cuts, photo;
 const deck = fittings(scene, glass, all('#reels canvas'), $('#piano'));
+const transport = createTransport(scene);
 const audio = createSound();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const notes = $('dialog');
@@ -29,17 +33,91 @@ let game,
   keyHeld = false,
   finger = false,
   noticeTimer;
-const photos = {
-  desk: $('#photo').alt,
-  deck: 'A music cassette marked STAR RUN in the portable recorder',
-  pressed: 'Cassette running',
-  play: 'The front of the Sony Trinitron television',
-};
-const preloads = {};
-for (const view in photos) {
-  preloads[view] = new Image();
-  preloads[view].src = window.museumFiles?.[view] ?? new URL(view + '.webp', document.baseURI).href;
+function route() {
+  const id = location.hash.slice(1);
+  const old = machine;
+  cancelAnimationFrame(animation);
+  machine = Object.hasOwn(rooms, id) ? id : null;
+  room = rooms[machine];
+  sequence++;
+  clearTimeout(noticeTimer);
+  $('#notice').hidden = true;
+  notes.close();
+  audio.stop();
+  viewer?.dispose();
+  viewer = null;
+  camera = 'desk';
+  scene.hidden = false;
+  orbit.hidden = true;
+  photo = null;
+  tape = driveState = game = null;
+  automatic = pendingPress = keyHeld = finger = pressed = false;
+  mode = 'ready';
+  elapsed = motor = 0;
+  body.classList.remove('playing');
+  body.dataset.room = machine || 'rooms';
+  $('#exhibit').hidden = $('#back').hidden = $('#info').hidden = $('.divider').hidden = !room;
+  $('#gallery').hidden = $('#museum').hidden = !!room;
+  transport(machine, null, 0);
+  updateLabels();
+  window.scrollTo(0, 0);
+  if (!room) {
+    document.title = 'Computer Museum · Choose a room';
+    for (const img of all('[data-portrait]'))
+      if (!img.src) img.src = asset(img.dataset.portrait + '-room.webp');
+    if (old) $('#gallery a[href="#' + old + '"]').focus({ preventScroll: true });
+    announce('Choose a room.');
+    return;
+  }
+  document.title = room.name + ' · Computer Museum';
+  $('.intro h1').textContent = $('#notesHeading').textContent = room.name;
+  $('.intro').setAttribute('aria-label', room.name);
+  $('.intro .spec span').textContent = room.year;
+  $('.intro .spec').lastChild.textContent = room.spec;
+  $('#load span').textContent = room.action;
+  $('#formatDetail').textContent = room.detail;
+  $('#eject span').textContent = 'Reset ' + room.short;
+  $('[data-angle=deck] span').textContent = room.angle;
+  $('#piano').setAttribute(
+    'aria-label',
+    machine === 'atari' ? 'Press the recorder’s Play key' : room.action,
+  );
+  $('#progress').setAttribute('aria-label', 'Loading from ' + room.medium);
+  for (const use of all(
+    '.tape-label use, [data-angle=deck] use, #progress div:first-child use, #download use',
+  ))
+    use.setAttribute('href', '#i-' + room.icon);
+  for (const name of Object.keys(rooms)) $('#notes-' + name).hidden = name !== machine;
+  display = createDisplay(glass, machine);
+  display.draw('ready', 0, null, 0);
+  deck.room(room.views);
+  deck.set('desk');
+  deck.turn(0);
+  preloads = prepareViews(machine);
+  showPhoto();
+  $('#stage').focus({ preventScroll: true });
+  announce(room.name + '. Ready to load Star Run.');
+  animation = requestAnimationFrame(frame);
 }
+
+function picture(view) {
+  if (view === 'play') return view;
+  if (machine === 'atari') return view === 'deck' && pressed ? 'pressed' : view;
+  if (driveState?.game >= 0.97 && elapsed >= 0.873) return view + '-loaded';
+  if (driveState?.os >= 0.97) return view + '-boot';
+  return view;
+}
+function showPhoto() {
+  const animate = driveState && camera === 'deck' && !reduced.matches;
+  transport(machine, animate ? preloads : null, elapsed);
+  if (camera === 'orbit') return;
+  const next = preloads[picture(camera)];
+  if (next === photo) return;
+  photo = next;
+  $('#photo').src = photo.src;
+  $('#photo').alt = room[camera] || 'Front of the Sony Trinitron television';
+}
+
 function announce(text) {
   $('#status').textContent = text;
 }
@@ -81,7 +159,7 @@ async function setView(next) {
       orbit.style.visibility = 'hidden';
       const { createOrbit } = await import('./orbit.js');
       if (request !== sequence) return;
-      const result = await createOrbit(orbit, glass);
+      const result = await createOrbit(orbit, glass, machine);
       if (request !== sequence) {
         result.dispose();
         return;
@@ -98,8 +176,9 @@ async function setView(next) {
     }
   } else {
     try {
-      await preloads[next].decode();
+      await preloads[picture(next)].decode();
     } catch {
+      if (request !== sequence) return;
       notice('Camera image unavailable. Reload to try again.');
       return;
     }
@@ -107,14 +186,14 @@ async function setView(next) {
     viewer?.dispose();
     viewer = null;
     orbit.hidden = true;
-    $('#photo').src = preloads[next === 'deck' && pressed ? 'pressed' : next].src;
-    $('#photo').alt = photos[next];
   }
   camera = next;
   scene.hidden = !!viewer;
   updateLabels();
   if (!viewer) {
+    showPhoto();
     deck.set(next);
+    deck.light(driveState);
     deck.turn(motor);
     if (!reduced.matches) {
       scene.animate(
@@ -134,7 +213,9 @@ async function setView(next) {
 function ready() {
   audio.stop();
   automatic = pendingPress = keyHeld = finger = pressed = false;
-  game = null;
+  game = driveState = null;
+  deck.light(null);
+  showPhoto();
   elapsed = motor = 0;
   mode = 'ready';
   body.classList.remove('playing');
@@ -144,46 +225,54 @@ function ready() {
   announce('Ready to load Star Run.');
 }
 
-function chosenTape() {
+function chosenMedia() {
+  if (machine !== 'atari') return createFloppy(machine, payload);
   return createTape(payload, { fullLeader: $('#timing').checked });
 }
 
 async function start() {
-  if (mode !== 'ready') return;
-  tape = chosenTape();
+  if (!room || mode !== 'ready') return;
+  tape = chosenMedia();
   elapsed = 0;
   mode = 'loading';
   automatic = !reduced.matches && camera !== 'orbit';
   updateLabels();
-  announce('Loading Star Run from cassette.');
+  cuts = [...room.cuts];
+  announce('Loading Star Run from ' + room.medium + '.');
   if (automatic) setView('deck');
-  if (!(await audio.play(tape))) notice('Audio unavailable. The tape will load silently.');
+  if (!(await audio.play(tape))) notice('Audio unavailable. Loading silently.');
 }
 
 function loading() {
   elapsed = Math.min(tape.duration, audio.elapsed);
-  const { phase, block } = tape.progress(elapsed);
-  const keyDown = elapsed >= 0.635 && elapsed < tape.duration - 0.25;
-  if (keyDown !== pressed) {
-    pressed = keyDown;
-    if (camera === 'deck') $('#photo').src = preloads[pressed ? 'pressed' : 'deck'].src;
+  const progress = tape.progress(elapsed);
+  const { phase, block } = progress;
+  if (machine !== 'atari') {
+    driveState = progress;
+    deck.light(progress);
+    showPhoto();
+  } else {
+    const keyDown = elapsed >= 0.635 && elapsed < tape.duration - 0.25;
+    if (keyDown !== pressed) {
+      pressed = keyDown;
+      showPhoto();
+    }
+    motor = Math.max(0, Math.min(elapsed - 0.8, tape.duration - 1.05));
+    if (!reduced.matches) deck.turn(motor);
   }
-  motor = Math.max(0, Math.min(elapsed - 0.8, tape.duration - 1.05));
-  if (!reduced.matches) deck.turn(motor);
   $('progress').value = elapsed / tape.duration;
   $('#clock').textContent = (tape.duration - elapsed).toFixed(1) + ' s';
-  $('#phase').textContent = {
-    start: 'Starting recorder',
-    leader: 'Tape leader',
-    data: 'Reading block ' + block + ' / ' + tape.blocks,
-    gap: 'Between blocks',
-    stop: 'End of tape',
-    done: 'Loaded',
-  }[phase];
-  if (automatic && elapsed > 4.5 && camera === 'deck') {
-    automatic = false;
-    setView('desk');
-  }
+  $('#phase').textContent =
+    progress.label ??
+    {
+      start: 'Starting recorder',
+      leader: 'Tape leader',
+      data: 'Reading block ' + block + ' / ' + tape.blocks,
+      gap: 'Between blocks',
+      stop: 'End of tape',
+      done: 'Loaded',
+    }[phase];
+  while (automatic && cuts.length && elapsed >= cuts[0][0]) setView(cuts.shift()[1]);
   if (phase === 'done') {
     audio.stop();
     try {
@@ -196,12 +285,13 @@ function loading() {
       announce('Star Run loaded. Hold Space, the up arrow, or the screen to rise. Release to descend.');
     } catch {
       ready();
-      notice('Cassette read error. Load the tape again.');
+      notice('Read error. Load the ' + room.medium + ' again.');
     }
   }
 }
 
-let previous = performance.now(),
+let animation,
+  previous = performance.now(),
   previousDraw = 0;
 function frame(now) {
   const dt = Math.max(0, Math.min(0.1, (now - previous) / 1000));
@@ -227,8 +317,10 @@ function frame(now) {
   viewer?.update(
     reduced.matches ? 0 : motor,
     mode === 'loading' && elapsed > 0.63 && elapsed < tape.duration - 0.25,
+    driveState,
+    elapsed,
   );
-  requestAnimationFrame(frame);
+  animation = requestAnimationFrame(frame);
 }
 
 // Keyboard visitors keep native button focus. A mouse click must not bind
@@ -264,10 +356,10 @@ notes.onclick = (e) => {
     notes.close();
 };
 $('#download').onclick = () => {
-  const url = URL.createObjectURL(new Blob([encodeWav(chosenTape())], { type: 'audio/wav' }));
+  const url = URL.createObjectURL(new Blob([encodeWav(chosenMedia())], { type: 'audio/wav' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'Star Run - Atari cassette.wav';
+  link.download = 'Star Run - ' + room.name + ' ' + room.angle.toLowerCase() + '.wav';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 };
@@ -286,7 +378,7 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (notes.open || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (!room || notes.open || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.code === 'Escape' && !document.fullscreenElement) {
     if (mode === 'loading') ready();
     else if (camera !== 'desk') setView('desk');
@@ -297,11 +389,11 @@ window.addEventListener('keydown', (e) => {
     mode === 'game' &&
     camera !== 'deck' &&
     camera !== 'orbit' &&
-    !(e.code === 'Space' && e.target.matches('button:focus-visible'))
+    !(e.code === 'Space' && e.target.matches('button:focus-visible,a:focus-visible'))
   ) {
     e.preventDefault();
     keyHeld = pendingPress = true;
-  } else if (mode === 'ready' && e.code === 'Space' && !e.target.matches('button') && !e.repeat) {
+  } else if (mode === 'ready' && e.code === 'Space' && !e.target.matches('button,a') && !e.repeat) {
     e.preventDefault();
     start();
   }
@@ -323,7 +415,5 @@ $('#stage').addEventListener('pointerdown', (e) => {
 for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   window.addEventListener(event, () => (finger = false));
 }
-deck.set('desk');
-deck.turn(0);
-updateLabels();
-requestAnimationFrame(frame);
+window.addEventListener('hashchange', route);
+route();

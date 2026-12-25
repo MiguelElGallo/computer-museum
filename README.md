@@ -1,18 +1,22 @@
 # Computer Museum
 
-**[Play the exhibit on GitHub Pages](https://miguelelgallo.github.io/computer-museum/)**
+**[Choose a room on GitHub Pages](https://miguelelgallo.github.io/computer-museum/)**
 
-A playable exhibit featuring the Atari 65XE, a 14-inch Sony Trinitron and a portable program recorder. The recorder takes the same compact cassette you could use for a mixtape.
+Load the same game on three home computers. Each room has a 14-inch Sony Trinitron, a different storage setup and an original Blender model you can inspect in 3D.
 
-![The 65XE, recorder and Sony television on the museum desk](docs/desk.webp)
+![Three rooms with an Atari 65XE, a Commodore 64 and an Amiga 500](docs/rooms.webp)
 
-Select **Load from tape** once. Listen for the prompt, the latch on the recorder and three bursts of data. After 9.7 seconds, *Star Run* appears on the television.
+| Room | One click starts the sequence | Time to Star Run | Blender source |
+| --- | --- | --- | --- |
+| [01 · Atari 65XE](https://miguelelgallo.github.io/computer-museum/#atari) | **Load from tape** plays a compact cassette, the kind used for a mixtape. Listen for the prompt, the latch and three bursts of data. | 9.7 s | [Exhibit 01](blender/Exhibit%2001.blend) |
+| [02 · Commodore 64](https://miguelelgallo.github.io/computer-museum/#c64) | **Load from disk** inserts a 5¼-inch floppy into a 1541-II, locks the lever and types the load command. | 8.4 s | [Exhibit 02](blender/Exhibit%2002.blend) |
+| [03 · Amiga 500](https://miguelelgallo.github.io/computer-museum/#amiga) | **Boot & load game** starts a simulated Workbench desktop from the internal 3½-inch drive (DF0). The external drive (DF1) reads the game from a second disk. | 10.8 s | [Exhibit 03](blender/Exhibit%2003.blend) |
 
-Hold **Space**, **↑** or the screen to fly up. Release to descend. Fly through the gaps between the towers. Press again after a crash to retry. **Reset Atari** returns to the desk.
+Hold **Space**, **↑** or the screen to fly up. Release to descend. Fly through the gaps between the towers. Press again after a crash to retry. Reset the computer to start over, or use **All rooms** to switch machines.
 
 ## Open the exhibit
 
-The portable build is a single HTML file with the models, images, typefaces, game and sound generator embedded. Open `dist/Computer Museum.html` in a browser after building. You can copy that file to another computer. The separate `dist/Star Run.wav` is the sound of one complete load.
+The portable build is a single HTML file with the models, images, typefaces, game and sound generator embedded. Open `dist/Computer Museum.html` in a browser after building. You can copy that file to another computer. The separate `dist/Star Run.wav` is the sound of one complete Atari load.
 
 To build from a fresh checkout, use Node 22.12+ or a recent Node 24 or 26 release.
 
@@ -21,29 +25,33 @@ npm ci
 npm run build
 ```
 
-For development, run `npm run dev` and open the local address it prints. The ordinary site in `dist/index.html` uses HTTP and fetches the 3D model on demand. No account, audio recording, external service or Atari ROM is required.
+For development, run `npm run dev` and open the local address it prints. The ordinary site in `dist/index.html` uses HTTP and fetches the 3D model on demand. No account, audio recording, external service or vintage ROM is required.
 
 | View | What to try |
 | --- | --- |
 | Desk | Start the load or click the glass to move closer. |
 | Cassette | Press Play on the recorder. Watch the two hubs turn at different speeds. |
+| Drive / Drives | Watch the disks slide in. On the Amiga, follow the activity light from the keyboard to the external drive. |
 | Screen | Play *Star Run*. Keyboard and pointer controls work in the desk view too. |
 | 3D view | Drag to rotate, scroll or pinch to zoom, and right-drag to pan. Requires WebGL 2. |
 
-**Exhibit notes** contains an option for the original 20-second leader and a WAV download. This extends the total wait to 28.45 seconds. Both modes transmit the records at 600 baud. Mute silences the speaker without changing the decoding process.
+**Exhibit notes** has a WAV download for each machine. In the Atari room you can select the original 20-second leader to extend the total wait to 28.45 seconds. Both tape modes transmit the records at 600 baud. Mute silences the speaker without changing the decoding process.
 
 ## How the exhibit works
 
-- The default camera views use Blender Cycles renders. Blender exports the coordinates of the curved tube, reels and Play key so that the live display and the transport line up with the hardware. The separate Three.js viewer loads the same geometry from [exhibit.glb](public/exhibit.glb).
+- The default camera views use Blender Cycles renders. Blender exports the coordinates of the curved tube, reels and Play key so that the live display and the transport line up with the hardware. The separate Three.js viewer loads the same geometry from the [Atari](public/exhibit.glb), [C64](public/c64.glb) or [Amiga](public/amiga.glb) model.
 - The recorder synthesizes a mono listening mix with a prompt, mechanical sounds, motor, TV speaker and cassette tones. The browser decodes the waveform and verifies every record before passing the bytes to the game. The [signal notes](docs/tape.md) describe the two audio paths, record layout, shortened leader and tests.
-- *Star Run* is an original game. Its 240-byte payload supplies the ship artwork, palette and obstacle course. JavaScript supplies the runtime. The exhibit does not emulate a complete Atari or boot arbitrary software.
-- The [editable Blender scene](blender/Exhibit%2001.blend) includes its own 17-second demonstration. In Blender, use camera view and Material Preview or Rendered shading, then play the timeline from frame 1. Camera markers cut from desk to recorder, back to desk and finally to the game. The screen frames and sound are packed into the file. The interactive game lives in the browser.
+- The Commodore machines read data and verify checksums on virtual floppy disks. The [disk notes](docs/floppy.md) cover drive mechanics, sector layouts and the two-stage Amiga sequence.
+- *Star Run* is an original game. Its 240-byte payload supplies the ship artwork, palette and obstacle course. JavaScript supplies the runtime. The startup screens and loading times are illustrative. The app runs without the original operating systems and cannot boot arbitrary programs.
+- Each editable Blender scene includes its own 17-second demonstration. In Blender, use camera view and Material Preview or Rendered shading, then play the timeline from frame 1. Camera markers cut between the desk, storage device and game. The screen frames and sound are packed into the file. The interactive game lives in the browser.
 
 ## Hardware references
 
-The model is an independent visual reconstruction. The [65XE collection entry](https://computersmuseum.com/collection/atari/atari-65-xe/), [keyboard photos](https://www.rigpix.com/vcomp/atari_65xe.htm) and [side views](https://retroordenadoresorty.blogspot.com/2019/09/atari-65xe-1985.html) informed the case, key rows and vents. The footprint is 350 × 235 mm. Case height, key profiles and ports are visual estimates.
+These models are independent visual reconstructions. The [65XE collection entry](https://computersmuseum.com/collection/atari/atari-65-xe/), [keyboard photos](https://www.rigpix.com/vcomp/atari_65xe.htm) and [side views](https://retroordenadoresorty.blogspot.com/2019/09/atari-65xe-1985.html) informed the case, key rows and vents. The footprint is 350 × 235 mm. Case height, key profiles and ports are visual estimates.
 
 The television takes its proportions from [Sony’s 14-inch Trinitron family](https://markfixesstuff.com/wp-content/uploads/2026/10/KV14M1-OM-SONY-EN.pdf#page=2). Its period-style front panel combines a side speaker and lower controls. The portable recorder takes cues from [Atari program recorders](https://www.atarimania.com/machines/atari-400-800-xl-xe/faq/24) and has a wide lid to expose the tape and hubs. These two models do not claim a particular production SKU. The 1985 date identifies the computer. All device marks belong to their respective owners.
+
+The [Commodore 64 User’s Guide](https://www.homecomputermuseum.nl/wp-content/uploads/2020/04/Commodore-64_Users-Guide-1982.pdf#page=23) and [1541-II manual](https://mocagh.org/cbm/c1541II-manual.pdf#page=7) informed the second room. The third draws on the [Amiga 500 collection entry](https://www.esocop.org/model.php?id=4) and [system photographs](https://commons.wikimedia.org/wiki/File:Amiga500_system.jpg). The external 3½-inch drive is a period-style reconstruction.
 
 Three.js and bundled font licenses are in [third-party.txt](public/third-party.txt).
 
@@ -56,7 +64,7 @@ npx playwright install chromium
 npm run smoke
 ```
 
-The smoke test opens the portable build with desktop and touch controls. It checks full and short timing, cancellation, WAV download, the Web Audio buffer, 3D controls, loading, flight, retry and reset. Set `MUSEUM_URL` to test an HTTP version on both passes. Set `MUSEUM_SHOTS` to an external directory to capture screenshots. Use `npm run format` for the web sources.
+The smoke test opens the portable build with desktop and touch controls. It checks full and short timing, cancellation, WAV download, the Web Audio buffer, 3D controls, loading, flight, retry and reset. Set `MUSEUM_ALL_3D=1` to exercise WebGL in all three rooms. Set `MUSEUM_URL` to test an HTTP version on both passes. Set `MUSEUM_SHOTS` to an external directory to capture screenshots. Use `npm run format` for the web sources.
 
 ## GitHub Pages
 

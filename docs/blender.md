@@ -1,6 +1,6 @@
 # Rebuild the models
 
-The web app already includes the finished views and GLB. Use these commands only to regenerate artwork or the animated source file. Each Blender run starts a new empty background process. The save and export commands overwrite the corresponding generated files in this checkout.
+The web app already includes the finished views and GLB models. Use these commands only to regenerate artwork or the animated source file. Each Blender run starts a new empty background process. The save and export commands overwrite the corresponding generated files in this checkout.
 
 Tested on macOS with Blender 5.3.1, the system supplemental fonts, Node 26, Playwright Chromium and `cwebp`. The geometry is in metres with +Z up and the front panel facing −Y. When Blender exports to glTF it converts to +Y up.
 
@@ -15,9 +15,14 @@ export JOB=/Volumes/ex1/tmp/computer-museum
 ./blender/run.sh final desk deck play
 ./blender/run.sh final deck pressed
 ./blender/publish.sh
+for machine in c64 amiga; do
+  ./blender/run.sh "$machine" glb
+  ./blender/run.sh "$machine" final desk deck play
+  ./blender/run.sh "$machine" motion
+done
 ```
 
-The wrapper points temporary storage, Blender user resources and cache directories at the external job directory. The builder checks Blender’s actual temporary path. It writes the renders and camera projections to `$JOB/renders`. The publish script encodes four WebP files and transfers the matching projections to `src/angles.json`. Run the full set after moving the camera or any device.
+The wrapper points temporary storage, Blender user resources and cache directories at the external job directory. The builder checks Blender’s actual temporary path. It writes the renders and camera projections to `$JOB/renders`. The publish script encodes four WebP files and transfers the matching projections to `src/angles.json`. The Commodore builders publish the WebP files and projections directly. The `motion` pass renders 16 intermediate positions for each insertion. It packs the cropped images into a WebP sheet for the browser to synchronize with the drive audio. Update `src/motion.json` if you move a disk outside its crop on the 1320 × 550 reference grid. Run the full set after moving the camera or any device.
 
 ## Generate the timeline
 
@@ -27,8 +32,14 @@ Run `npm ci` and install the Playwright Chromium browser if missing. In a separa
 export TMPDIR="$JOB/temp" TMP="$JOB/temp" TEMP="$JOB/temp"
 node blender/atlas.mjs
 ./blender/run.sh save
+./blender/run.sh atari portrait
+for machine in c64 amiga; do
+  node blender/atlas.mjs "$machine"
+  ./blender/run.sh "$machine" animation
+  ./blender/run.sh "$machine" portrait
+done
 ```
 
-The atlas generator uses the actual game and tape decoder to draw 255 display frames plus one unused tile, then writes a PCM WAV. The save script packs both assets, converts lettering to geometry, keys the reel rotation and Play key, and adds camera cuts. The verification script reopens the file, checks the packed assets and key states, renders three sample frames, and compares a mixdown to the source WAV at its two-second offset.
+The atlas generator uses the actual game and media decoder to draw 255 display frames plus one unused tile, then writes a PCM WAV. The save script packs both assets, converts lettering to geometry, animates the cassette or floppy mechanism, and adds camera cuts. The verification script reopens the file, checks the packed assets and key states, renders three Atari sample frames, and compares a mixdown to the source WAV at its two-second offset. The portrait pass renders the gallery view with the first frame on the CRT.
 
 The saved scene targets the external render directory. Choose a new output directory if you move the file to another machine. The browser viewer needs a separate `npm run build` after regenerating assets.

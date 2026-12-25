@@ -52,9 +52,22 @@ if sys.platform == "darwin":
         sc.cycles.device = "GPU"
 
 tv = group("Sony • 14 inch Trinitron", trinitron.build, (0.003, 0.067, 0.017), 0.014)
-xe = group("Atari • 65XE", atari.build, (-0.056, -0.146, 0), 0.018)
-player = group("Program recorder", recorder.build, (0.222, -0.086, 0), -0.115)
-tape = group("Spare compact cassette", lambda: recorder.cassette(False), (0.207, -0.232, 0), 0.18)
+machine = next((name for name in ("c64", "amiga") if name in args), "atari")
+disk_room = machine != "atari"
+if disk_room:
+    import importlib
+
+    import floppy_room
+
+    OUT = OUT / machine
+    OUT.mkdir(exist_ok=True, parents=True)
+    importlib.import_module(machine).build()
+else:
+    xe = group("Atari • 65XE", atari.build, (-0.056, -0.146, 0), 0.018)
+    player = group("Program recorder", recorder.build, (0.222, -0.086, 0), -0.115)
+    tape = group(
+        "Spare compact cassette", lambda: recorder.cassette(False), (0.207, -0.232, 0), 0.18
+    )
 bpy.context.view_layer.update()
 
 
@@ -136,7 +149,8 @@ def wire():
     )
 
 
-group("Cabling", wire)
+if not disk_room:
+    group("Cabling", wire)
 bpy.context.view_layer.update()
 
 
@@ -153,7 +167,20 @@ def export_glb():
         if o.type != "MESH":
             continue
         p = o.parent
-        while p and p.parent and p.name not in ["ReelLeft", "ReelRight", "PlayKey"]:
+        while (
+            p
+            and p.parent
+            and p.name
+            not in [
+                "ReelLeft",
+                "ReelRight",
+                "PlayKey",
+                "GameDisk",
+                "SystemDisk",
+                "DriveLever",
+                "DriveLED",
+            ]
+        ):
             p = p.parent
         if p != o.parent:
             w = o.matrix_world.copy()
@@ -167,7 +194,7 @@ def export_glb():
         with bpy.context.temp_override(active_object=obs[0], selected_editable_objects=obs):
             bpy.ops.object.join()
     bpy.ops.export_scene.gltf(
-        filepath=str(PROJECT / "public/exhibit.glb"),
+        filepath=str(PROJECT / "public" / (machine + ".glb" if disk_room else "exhibit.glb")),
         export_format="GLB",
         export_animations=False,
         export_extras=False,
@@ -227,10 +254,12 @@ def timber():
 
 
 def rig():
-    box("Walnut", (0, -0.6, -0.026), (4, 2.38, 0.052), timber(), 0.009)
-    wall = mat("Mineral paint", "142123", 0.85)
-    box("Backdrop", (0, 0.615, 0.54), (5, 0.03, 2.6), wall)
-    box("Backing", (0, 0.592, 0.023), (4, 0.018, 0.046), mat("Skirting", "1e2524"), 0.004)
+    box("Walnut", (0, -0.6, -0.026), (12, 2.38, 0.052), timber(), 0.009)
+    wall = mat(
+        "Mineral paint", {"amiga": "173335", "c64": "332842", "atari": "142123"}[machine], 0.85
+    )
+    box("Backdrop", (0, 0.615, 0.54), (12, 0.03, 2.6), wall)
+    box("Backing", (0, 0.592, 0.023), (12, 0.018, 0.046), mat("Skirting", "1e2524"), 0.004)
     sc.world = bpy.data.worlds.new("Studio")
     if bpy.app.version < (5, 0, 0):
         sc.world.use_nodes = True
@@ -250,9 +279,26 @@ def rig():
         ob.rotation_euler = (Vector(target) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
 
     light("Softbox", (-0.52, -0.47, 0.68), (0, 0, 0.1), 9.5, 0.29, (1, 0.84, 0.69), 0.55)
-    light("Window", (0.5, 0.42, 0.55), (0, 0, 0.07), 14, 0.23, (1, 0.61, 0.32), 0.39)
+    light(
+        "Window",
+        (0.5, 0.42, 0.55),
+        (0, 0, 0.07),
+        14,
+        0.23,
+        {"amiga": (0.48, 0.83, 1), "c64": (0.79, 0.46, 1), "atari": (1, 0.61, 0.32)}[machine],
+        0.39,
+    )
     light("Fill", (0.45, -0.58, 0.42), (0, 0, 0.06), 3.1, 0.46, (0.57, 0.73, 1))
-    light("Practical", (-0.14, 0.415, 0.24), (-0.25, 0.60, 0.25), 1.8, 0.36, (0.38, 0.67, 0.91))
+    light(
+        "Practical",
+        (-0.14, 0.415, 0.24),
+        (-0.25, 0.60, 0.25),
+        1.8,
+        0.36,
+        {"amiga": (0.27, 0.96, 0.78), "c64": (0.45, 0.3, 0.95), "atari": (0.38, 0.67, 0.91)}[
+            machine
+        ],
+    )
     light(
         "CRT spill", (-0.012, 0.013, 0.157), (0, -0.25, 0.065), 0.46, 0.241, (0.095, 0.27, 1), 0.18
     )
@@ -273,6 +319,8 @@ def view(which):
         "deck": ((0.292, -0.365, 0.443), (0.197, -0.112, 0.035), 42, -0.040, -0.009),
         "play": ((-0.01, -0.83, 0.233), (-0.014, 0.018, 0.193), 56, 0, 0.0),
     }
+    if disk_room:
+        settings.update(floppy_room.cameras(machine))
     loc, aim, cam.lens, cam.shift_x, cam.shift_y = settings[which]
     # Overscan keeps the composition intact on wide monitors.
     overscan = sc.render.resolution_x / sc.render.resolution_y / 1.6
@@ -308,14 +356,46 @@ def view(which):
     obj = bpy.data.objects
     mapping = {
         "crt": [[corner(i / 16, z) for i in range(-16, 17)] for z in [1, -1]],
-        "reels": [rect(obj[name], 0.006) for name in ["ReelLeft", "ReelRight"]],
-        "key": xy(obj["PlayKey"].matrix_world @ Vector((0, 0, 0.0085))),
     }
+    if disk_room:
+        mapping.update(floppy_room.anchors(machine, xy))
+        return mapping
+    mapping.update(
+        {
+            "reels": [rect(obj[name], 0.006) for name in ["ReelLeft", "ReelRight"]],
+            "key": xy(obj["PlayKey"].matrix_world @ Vector((0, 0, 0.0085))),
+        }
+    )
     if not ("save" in args or "pressed" in args):
         (OUT / (which + ".json")).write_text(json.dumps(mapping))
     print(which, "display center", corner(0, 0), "KEY", mapping["key"], flush=True)
     sc.render.filepath = str(OUT / (which + ".png"))
 
+
+if "portrait" in args:
+    import subprocess
+
+    import timeline
+
+    timeline._screen(tv, OUT / "atlas.png")
+    sc.frame_set(1)
+    sc.render.resolution_x = 1100
+    sc.render.resolution_y = 920
+    sc.cycles.samples = 24
+    camera.location = (0.4, -1.15, 0.70)
+    target = Vector((0.008, -0.03, 0.108))
+    camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
+    cam.lens = 49
+    path = OUT / "portrait.png"
+    sc.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True)
+    webp = PROJECT / "public" / (machine + "-room.webp")
+    subprocess.run(["cwebp", "-quiet", "-q", "91", str(path), "-o", str(webp)], check=True)
+    sys.exit(0)
+
+if disk_room:
+    floppy_room.generate(machine, sc, args, view, OUT, PROJECT)
+    sys.exit(0)
 
 if "pressed" in args:
     bpy.data.objects["PlayKey"].location.z -= 0.0044

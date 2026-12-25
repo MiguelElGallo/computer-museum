@@ -1,4 +1,5 @@
-import maps from './angles.json';
+import atariMaps from './angles.json';
+import { drawFloppy } from './floppy.js';
 
 // A plane through four projected corners, using CSS's column-major convention.
 function project(el, corners, w, h) {
@@ -61,7 +62,11 @@ function mask(glass, rows) {
 }
 
 export function fittings(container, glass, hubs, key) {
-  let angle = 'desk';
+  let angle = 'desk',
+    maps = atariMaps;
+  const lamp = document.createElement('span');
+  lamp.className = 'drive-lamp';
+  container.append(lamp);
   function fit() {
     const { crt, reels, key: button } = maps[angle];
     const w = container.clientWidth,
@@ -70,13 +75,15 @@ export function fittings(container, glass, hubs, key) {
     glass.hidden = angle === 'deck';
     if (!glass.hidden) project(glass, mask(glass, crt), w, h);
     hubs.forEach((canvas, i) => {
-      canvas.hidden = angle === 'play';
+      canvas.hidden = !reels || angle === 'play';
       if (!canvas.hidden) project(canvas, reels[i], w, h);
     });
     key.hidden = angle === 'play';
+    if (!reels) lamp.hidden = true;
     key.style.left = button[0] * 100 + '%';
     key.style.top = button[1] * 100 + '%';
-    key.style.width = h * (angle === 'deck' ? 0.078 : 0.034) + 'px';
+    key.style.width =
+      h * (reels ? (angle === 'deck' ? 0.078 : 0.034) : angle === 'deck' ? 0.31 : 0.09) + 'px';
     key.style.height = h * (angle === 'deck' ? 0.087 : 0.033) + 'px';
   }
   new ResizeObserver(fit).observe(container);
@@ -109,6 +116,19 @@ export function fittings(container, glass, hubs, key) {
     });
   }
   return {
+    room(value) {
+      maps = value || atariMaps;
+      lamp.hidden = true;
+    },
+    light(state) {
+      const row = maps[angle];
+      const pos = state?.drive === 'DF0:' ? row.system : row.activity;
+      lamp.hidden = !(pos && state?.active && angle !== 'play');
+      if (!lamp.hidden) {
+        lamp.style.left = pos[0] * 100 + '%';
+        lamp.style.top = pos[1] * 100 + '%';
+      }
+    },
     set(value) {
       angle = value;
       fit();
@@ -132,7 +152,7 @@ const glyphs = {
   U: [102, 102, 102, 102, 102, 102, 60],
 };
 
-export function createDisplay(canvas) {
+export function createDisplay(canvas, machine = 'atari') {
   const ctx = canvas.getContext('2d', { alpha: false });
   const game = document.createElement('canvas');
   const glare = document.createElement('canvas');
@@ -182,6 +202,8 @@ export function createDisplay(canvas) {
       ctx.fillStyle = '#050513';
       ctx.fillRect(0, 0, 960, 720);
       ctx.drawImage(game, 0, 23, 960, 674);
+    } else if (machine !== 'atari') {
+      drawFloppy(ctx, machine, mode === 'ready' ? (cursor ? -1 : -2) : time, tape);
     } else {
       ctx.fillStyle = '#0f40a1';
       ctx.fillRect(0, 0, 960, 720);

@@ -1,25 +1,30 @@
 // Feed the original game and decoded audio into a single packed texture.
 import fs from 'node:fs';
+import { createFloppy } from '../src/floppy.js';
 import { chromium } from 'playwright';
 import { payload } from '../src/game.js';
 import { createTape, encodeWav } from '../src/tape.js';
 const job = process.env.JOB;
 if (!job) throw Error('Set JOB to an external scratch directory');
-const tape = createTape(payload);
-fs.writeFileSync(job + '/star-run.wav', encodeWav(tape));
+const machine = process.argv[2] || 'atari';
+const tape = machine === 'atari' ? createTape(payload) : createFloppy(machine, payload);
+const out = job + '/renders' + (machine === 'atari' ? '' : '/' + machine);
+fs.mkdirSync(out, { recursive: true });
+fs.writeFileSync(machine === 'atari' ? job + '/star-run.wav' : out + '/drive.wav', encodeWav(tape));
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
   await page.goto(process.env.MUSEUM_URL || 'http://127.0.0.1:5185/');
-  const atlas = await page.evaluate(async () => {
+  const atlas = await page.evaluate(async (machine) => {
     const { createDisplay } = await import('/src/display.js');
     const { createGame, payload } = await import('/src/game.js');
     const { createTape } = await import('/src/tape.js');
-    const tape = createTape(payload);
+    const { createFloppy } = await import('/src/floppy.js');
+    const tape = machine === 'atari' ? createTape(payload) : createFloppy(machine, payload);
     const glass = document.createElement('canvas');
     glass.width = 960;
     glass.height = 720;
-    const display = createDisplay(glass);
+    const display = createDisplay(glass, machine);
     const game = createGame(display.game, tape.decode());
     const atlas = document.createElement('canvas');
     atlas.width = 320 * 16;
@@ -37,8 +42,8 @@ try {
       ctx.drawImage(glass, 320 * (i % 16), 240 * Math.floor(i / 16), 320, 240);
     }
     return atlas.toDataURL('image/png').split(',')[1];
-  });
-  fs.writeFileSync(job + '/renders/atlas.png', Buffer.from(atlas, 'base64'));
+  }, machine);
+  fs.writeFileSync(out + '/atlas.png', Buffer.from(atlas, 'base64'));
 } finally {
   await browser.close();
 }

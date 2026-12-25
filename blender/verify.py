@@ -1,39 +1,101 @@
-"""Reopen the saved file, check packing and motion, render three evidence frames."""
+"""Reopen the requested exhibit, check media and motion, render evidence for V1."""
 
 import os
+import sys
 import wave
 from array import array
+from math import isclose, pi
 from pathlib import Path
 
 import bpy
 
+
+def verify_disk_room(sc, machine):
+    amiga = machine == "amiga"
+    title = 193 if amiga else 157
+    expected = [(1, "Desk"), (27, "Drive"), (66, "Desk")]
+    if amiga:
+        expected.extend([(109, "Drive"), (143, "Desk")])
+    expected.append((title - 22, "Trinitron"))
+    markers = sc.timeline_markers
+    assert sorted((m.frame, m.camera.name) for m in markers if m.camera) == expected
+    assert markers["Load"].frame == 31 and markers["Star Run"].frame == title
+    assert sc.objects["Desk"].data.shift_x == 0
+    assert len({sc.objects[name].data for _, name in expected}) == 3
+    for frame, name in expected:
+        sc.frame_set(frame)
+        assert sc.camera.name == name
+
+    def check_motion(name, attribute, axis, rest, travel, start, middle, end):
+        obj = sc.objects[name]
+        assert obj.children
+        for frame in (1, start, middle, end, sc.frame_end):
+            sc.frame_set(frame)
+            distance = getattr(obj, attribute)[axis] - obj[rest]
+            if frame == middle:
+                assert sc.camera.name == "Drive"
+                assert 0 < distance / travel < 1
+            else:
+                assert isclose(distance, 0 if frame <= start else travel, abs_tol=1e-6)
+
+    if amiga:
+        assert markers["DF1 • Star Run"].frame == 115
+        check_motion("SystemDisk", "location", 0, "open_x", -0.056, 31, 38, 45)
+        check_motion("GameDisk", "location", 1, "open_y", 0.057, 115, 122, 129)
+    else:
+        check_motion("GameDisk", "location", 1, "open_y", 0.105, 31, 36, 42)
+        check_motion("DriveLever", "rotation_euler", 1, "open_angle", -pi / 2, 41, 43, 45)
+    print("Verified drive motion and camera cuts", expected, flush=True)
+
+
+args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+machine = args[0] if args else "atari"
+number = {"atari": 1, "c64": 2, "amiga": 3}[machine]
 job = Path(os.environ["JOB"]).resolve()
 assert Path(bpy.app.tempdir).resolve().is_relative_to(job)
-bpy.ops.wm.open_mainfile(filepath=str(Path(__file__).parent / "Exhibit 01.blend"))
+print("Blender tempdir", bpy.app.tempdir, flush=True)
+bpy.ops.wm.open_mainfile(filepath=str(Path(__file__).parent / f"Exhibit {number:02d}.blend"))
+assert Path(bpy.app.tempdir).resolve().is_relative_to(job)
 sc = bpy.context.scene
-assert sc.render.fps == 15 and sc.frame_end == 255
-assert sc.sequence_editor.strips[0].sound.packed_file.size > 900000
-assert bpy.data.images["atlas.png"].packed_file.size > 0
+assert sc.render.fps == 15 and sc.frame_start == 1 and sc.frame_end == 255
+assert sc.use_audio and sc.sync_mode == "AUDIO_SYNC"
 assert Path(sc.render.filepath).is_relative_to(job)
-print("Verified", len(sc.objects), "objects, packed screen and sound.", flush=True)
-sc.render.resolution_percentage = 40
-sc.cycles.samples = 6
-for frame, shot in [(1, "Desk"), (63, "Recorder"), (183, "Trinitron")]:
+strip = sc.sequence_editor.strips[0]
+atlas = bpy.data.images["atlas.png"]
+assert tuple(atlas.size) == (5120, 3840) and atlas.packed_file.size > 0
+nodes = bpy.data.objects["Phosphor"].active_material.node_tree.nodes
+assert nodes["Star Run • CRT"].image == atlas
+for frame in (1, 16, 17, 127, 193, 255):
     sc.frame_set(frame)
-    assert sc.camera.name == shot
-    assert (bpy.data.objects["PlayKey"].location.z < 0.037) == (frame == 63)
-    sc.render.filepath = str(job / "renders" / ("blender-" + shot + ".png"))
-    bpy.ops.render.render(write_still=True)
+    row, col = divmod(frame - 1, 16)
+    assert tuple(nodes["Current frame"].inputs[2].default_value) == (col / 16, (15 - row) / 16, 0)
+if machine == "atari":
+    source = job / "star-run.wav"
+    assert strip.sound.packed_file.size > 900000
+    sc.render.resolution_percentage = 40
+    sc.cycles.samples = 6
+    for frame, shot in [(1, "Desk"), (63, "Recorder"), (183, "Trinitron")]:
+        sc.frame_set(frame)
+        assert sc.camera.name == shot
+        assert (bpy.data.objects["PlayKey"].location.z < 0.037) == (frame == 63)
+        sc.render.filepath = str(job / "renders" / ("blender-" + shot + ".png"))
+        bpy.ops.render.render(write_still=True)
+else:
+    directory = job / "renders" / machine
+    source = directory / "drive.wav"
+    assert atlas.packed_file.data == (directory / "atlas.png").read_bytes()
+    assert strip.sound.packed_file.data == source.read_bytes()
+    verify_disk_room(sc, machine)
+print("Verified", len(sc.objects), "objects, packed screen and sound.", flush=True)
 
 # Verify the actual mix, even if the source file is no longer available.
-strip = sc.sequence_editor.strips[0]
 strip.sound.filepath = "//packed-only.wav"
-mixed = job / "temp" / "playback.wav"
+mixed = job / "temp" / ("playback.wav" if machine == "atari" else f"{machine}-playback.wav")
 bpy.ops.sound.mixdown(filepath=str(mixed), container="WAV", codec="PCM", format="S16")
 with wave.open(str(mixed)) as f:
     assert f.getframerate() == 48000
     f.setpos(2 * 48000)
-    with wave.open(str(job / "star-run.wav")) as reference:
+    with wave.open(str(source)) as reference:
         original = array("h", reference.readframes(reference.getnframes()))
     channel = array("h", f.readframes(len(original)))[:: f.getnchannels()]
     assert len(channel) == len(original)
