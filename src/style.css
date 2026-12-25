@@ -886,3 +886,39 @@ dialog p,
     width: 23px;
   }
 }
+
+#resumeAudio {
+  position: absolute;
+  top: calc(var(--head) + 52px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--paper);
+  color: var(--coal);
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  border-radius: 12px;
+}
+.audio-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 16px 0;
+}
+#testSound {
+  font-size: 15px;
+  font-weight: 620;
+  border: 1px solid var(--line);
+  padding: 0 14px;
+  border-radius: 10px;
+}
+#testSound svg {
+  color: var(--ember);
+  width: 18px;
+}
+#testResult {
+  color: var(--soft);
+  font-size: 14px;
+}

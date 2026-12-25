@@ -194,6 +194,9 @@
         </button>
       </header>
 
+      <button id="resumeAudio" hidden>
+        <svg><use href="#i-sound" /></svg>Tap to resume sound
+      </button>
       <p id="notice" role="status" hidden></p>
       <div class="sr" id="status" aria-live="polite">Ready to load Star Run.</div>
     </main>
@@ -203,6 +206,12 @@
         <svg><use href="#i-close" /></svg>
       </button>
       <h2 id="notesHeading">Atari 65XE</h2>
+      <div class="audio-check">
+        <button id="testSound">
+          <svg><use href="#i-sound" /></svg><span>Test sound</span>
+        </button>
+        <span id="testResult" role="status"></span>
+      </div>
       <div id="notes-atari">
         <div class="spec"><span>1985</span><i></i>64 KB RAM<i></i>8-bit</div>
         <p>
