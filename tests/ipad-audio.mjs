@@ -1,5 +1,5 @@
 // MUSEUM_URL=https://miguelelgallo.github.io/computer-museum/ node tests/ipad-audio.mjs
-// Set MUSEUM_INTERRUPT=1 to also suspend Web Audio during TI, DTK and Amiga loads.
+// Set MUSEUM_INTERRUPT=1 to suspend Web Audio during Kaypro, TI, DTK and Amiga loads.
 // This measures browser output. iPadOS audio routing and speakers require a real device.
 import assert from 'node:assert/strict';
 import { devices, webkit, chromium } from 'playwright';
@@ -78,7 +78,7 @@ async function checkRoom(room) {
     await measure('muted', await mark(), 'loading', true);
     await page.tap('#sound');
     await measure('restored', await mark(), 'loading');
-    if (interrupt && ['amiga', 'dtk', 'ti'].includes(room)) {
+    if (interrupt && ['amiga', 'dtk', 'ti', 'kaypro'].includes(room)) {
       // Simulate an interruption without changing any system audio settings.
       await page.evaluate(() => window.audioProbe.ctx.suspend());
       await page.waitForSelector('#resumeAudio');
@@ -87,11 +87,21 @@ async function checkRoom(room) {
       await measure('resumed after suspension', restart, 'loading');
       assert.equal(await page.isVisible('#resumeAudio'), false);
     }
-    await page.waitForSelector('body[data-mode=game][data-view=play]');
-    const playStart = await mark();
-    await page.tap('#glass');
-    await page.waitForSelector('body.playing');
-    await measure('playing', playStart, 'game');
+    if (room === 'kaypro') {
+      await page.waitForSelector('body[data-mode=basic][data-view=play] #basicInput');
+      const start = await mark();
+      await page.tap('#basicInput');
+      await page.fill('#basicInput', 'PRINT 6*7');
+      await page.tap('#basicForm button[type=submit]');
+      assert.match(await page.textContent('#basicLog'), /\n\s*42\s*\nOk\s*$/);
+      await measure('BASIC prompt', start, 'basic', true);
+    } else {
+      await page.waitForSelector('body[data-mode=game][data-view=play]');
+      const playStart = await mark();
+      await page.tap('#glass');
+      await page.waitForSelector('body.playing');
+      await measure('playing', playStart, 'game');
+    }
     await page.tap('#eject');
     await page.waitForSelector('body[data-mode=ready][data-view=desk]');
     await measure('reset', await mark(), 'ready', true);
@@ -121,7 +131,7 @@ async function checkRoom(room) {
 
 try {
   console.log(engine.name(), browser.version(), 'with iPad Pro 11 touch emulation', url);
-  for (const room of ['ti', 'dtk', 'amiga', 'c64', 'atari']) await checkRoom(room);
+  for (const room of ['kaypro', 'ti', 'dtk', 'amiga', 'c64', 'atari']) await checkRoom(room);
 } finally {
   await browser.close();
 }

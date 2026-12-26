@@ -26,6 +26,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // here and below are in metres, after Blender's Z-up to glTF Y-up conversion.
 const rooms = {
   atari: { file: 'exhibit.glb', target: [0, 0.107, -0.049], eye: [0.32, 0.62, 1.15] },
+  kaypro: { file: 'kaypro.glb', target: [0, 0.11, -0.035], eye: [0.46, 0.61, 1.28] },
   ti: { file: 'ti.glb', target: [0, 0.1, -0.043], eye: [0.33, 0.67, 1.23] },
   c64: { file: 'c64.glb', target: [0.007, 0.095, -0.046], eye: [0.372, 0.67, 1.25] },
   dtk: { file: 'dtk.glb', target: [0, 0.19, 0.025], eye: [0.48, 0.74, 1.53] },
@@ -70,6 +71,8 @@ function walnut(model) {
     ['DTK', 0.445, 0.41, -0.205],
     ['Enhanced_keyboard', 0.465, 0.18],
     ['Sony', 0.345, 0.289, -0.154],
+    ['Kaypro_10', 0.456, 0.33, -0.165],
+    ['Kaypro_keyboard', 0.456, 0.202],
     ['TI-99', 0.377, 0.256],
     ['Power_adapter', 0.074, 0.095],
     ['Atari', 0.34, 0.225],
@@ -163,9 +166,18 @@ function activityLamp(model, name, drive, color) {
   spill.position[drive === 'DF0:' ? 'y' : 'z'] = 0.006;
   lamp.add(spill);
   return (progress) => {
-    const active = progress?.active && progress.drive === drive;
+    const active = drive === 'power' ? !!progress : progress?.active && progress.drive === drive;
     material.emissive.copy(active ? lit : idle);
     spill.intensity = active ? 0.000055 : 0;
+  };
+}
+
+function kayproLights(model) {
+  const power = activityLamp(model, 'PowerLED', 'power', 0xff210a);
+  const ready = activityLamp(model, 'DriveLED', 'HDD', 0xff210a);
+  return (progress) => {
+    power(progress);
+    ready(progress);
   };
 }
 
@@ -214,6 +226,14 @@ function floppyTransport(model, machine) {
     for (const light of lamps) light(progress);
     return moved;
   };
+}
+
+function createDrive(model, machine) {
+  if (machine === 'atari') return null;
+  if (machine === 'dtk') return activityLamp(model, 'DriveLED', 'HDD', 0xff320c);
+  if (machine === 'ti') return cartridgeTransport(model);
+  if (machine === 'kaypro') return kayproLights(model);
+  return floppyTransport(model, machine);
 }
 
 export async function createOrbit(container, screenCanvas, machine = 'atari') {
@@ -290,14 +310,7 @@ export async function createOrbit(container, screenCanvas, machine = 'atari') {
     });
     if (!image) throw new Error('The exhibit model has no CRT screen.');
 
-    const drive =
-      machine === 'atari'
-        ? null
-        : machine === 'dtk'
-          ? activityLamp(model, 'DriveLED', 'HDD', 0xff320c)
-          : machine === 'ti'
-            ? cartridgeTransport(model)
-            : floppyTransport(model, machine);
+    const drive = createDrive(model, machine);
     const play = model.getObjectByName('PlayKey');
     const keyHeight = play?.position.y;
     const reels = ['ReelLeft', 'ReelRight'].map((name, i) => {

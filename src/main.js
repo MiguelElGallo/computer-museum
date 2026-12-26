@@ -1,6 +1,8 @@
 import { asset } from './asset.js';
 import './style.css';
 import './gallery.css';
+import './kaypro.css';
+import { basicPrompt } from './prompt.js';
 import { rooms, prepareViews, createTransport } from './rooms.js';
 import { encodeWav } from './tape.js';
 import { games, createMedia } from './games.js';
@@ -17,6 +19,7 @@ const body = document.body,
 let display, machine, room, preloads, driveState, cuts, photo;
 const deck = fittings(scene, glass, all('#reels canvas'), $('#piano'));
 const transport = createTransport(scene);
+const promptSession = basicPrompt($('#basicForm'), $('#basicLog'));
 const audio = createSound((blocked) => {
   $('#resumeAudio').hidden = !blocked;
 });
@@ -57,6 +60,7 @@ function route() {
   $('#notice').hidden = true;
   notes.close();
   audio.stop();
+  promptSession.reset();
   viewer?.dispose();
   viewer = null;
   camera = 'desk';
@@ -159,10 +163,14 @@ function icon(button, name, label) {
 }
 function updateLabels() {
   $('#progress').hidden = mode !== 'loading';
-  $('#gameTools').hidden = mode !== 'game';
+  $('#gameTools').hidden = mode !== 'game' && mode !== 'basic';
+  promptSession.show(mode === 'basic' && camera === 'play');
+  $('#gameTools .hint').hidden = mode === 'basic' && camera === 'play';
   $('#explore').hidden = camera !== 'orbit';
   $('#piano').disabled = mode !== 'ready';
-  if (mode === 'game' && camera === 'deck') {
+  if (mode === 'basic') {
+    $('#gameTools .hint').textContent = 'Choose Screen to type in BASIC';
+  } else if (mode === 'game' && camera === 'deck') {
     $('#gameTools .hint').textContent = 'Choose Screen to play ' + room.title;
   } else if (machine === 'dtk' || machine === 'ti') {
     $('#gameTools .hint').innerHTML = 'Move with <kbd>←</kbd> <kbd>→</kbd> or touch either side';
@@ -243,6 +251,7 @@ async function setView(next) {
 
 function ready() {
   audio.stop();
+  promptSession.reset();
   resetInput();
   automatic = pressed = false;
   game = driveState = null;
@@ -305,6 +314,15 @@ function loading() {
     }[phase];
   while (automatic && cuts.length && elapsed >= cuts[0][0]) setView(cuts.shift()[1]);
   if (phase === 'done') {
+    if (machine === 'kaypro') {
+      audio.stop();
+      mode = 'basic';
+      promptSession.start();
+      updateLabels();
+      setView('play');
+      announce('BASIC-80 ready. Enter a command, then press Return.');
+      return;
+    }
     audio.finishLoad();
     try {
       game = games[machine].createGame(display.game, tape.decode(), audio.fx);
@@ -366,7 +384,7 @@ function frame(now) {
     if (redraw) game.render();
   }
   if ((mode === 'game' && camera !== 'orbit') || now - previousDraw > 33) {
-    display.draw(mode, elapsed, tape, now);
+    display.draw(mode, elapsed, tape, now, promptSession);
     previousDraw = now;
   }
   viewer?.update(
@@ -442,6 +460,11 @@ document.addEventListener('fullscreenchange', () => {
 
 window.addEventListener('keydown', (e) => {
   if (!room || notes.open || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.defaultPrevented) return;
+  if (mode === 'basic' && e.code !== 'Escape') {
+    promptSession.key(e);
+    return;
+  }
   if (e.code === 'Escape' && !document.fullscreenElement) {
     if (mode === 'loading') ready();
     else if (camera !== 'desk') setView('desk');
@@ -496,13 +519,16 @@ function steer(e) {
 }
 $('#stage').addEventListener('pointermove', steer);
 $('#stage').addEventListener('pointerdown', (e) => {
-  if (camera === 'orbit' || camera === 'deck' || e.button !== 0) return;
+  if (camera === 'orbit' || e.button !== 0 || (camera === 'deck' && e.target !== glass)) return;
   if (mode === 'game') {
     finger = pendingPress = true;
     steer(e);
     tapAxis = touchAxis;
     $('#stage').setPointerCapture(e.pointerId);
-  } else if (e.target === glass && camera === 'desk') {
+  } else if (mode === 'basic' && camera === 'play' && e.target === glass) {
+    e.preventDefault();
+    promptSession.focus();
+  } else if (e.target === glass && camera !== 'play') {
     automatic = false;
     setView('play');
   }

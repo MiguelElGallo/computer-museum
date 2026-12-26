@@ -69,6 +69,8 @@ def shot_sequence(machine, sc, view, title_frame):
     original = sc.camera
     shots = {}
     case, display = ("Case", "RGB") if machine == "dtk" else ("Drive", "Trinitron")
+    if machine == "kaypro":
+        case, display = "Panel", "Monitor"
     if machine == "ti":
         case = "Module"
     for angle, name in (("desk", "Desk"), ("deck", case), ("play", display)):
@@ -91,6 +93,8 @@ def shot_sequence(machine, sc, view, title_frame):
         cuts = [(1, "desk"), (27, "deck"), (54, "desk"), (79, "play")]
     if machine == "ti":
         cuts = [(1, "desk"), (27, "deck"), (47, "desk"), (63, "play")]
+    if machine == "kaypro":
+        cuts = [(1, "desk"), (27, "deck"), (62, "play")]
     for frame, angle in cuts:
         sc.timeline_markers.new("Shot • " + angle, frame=frame).camera = shots[angle]
     sc.camera = shots["desk"]
@@ -103,6 +107,7 @@ def save(machine, sc, view, project, out):
         "amiga": ("Skywake", 193, 3),
         "dtk": ("Volt", 148, 4),
         "ti": ("Firefly", 112, 5),
+        "kaypro": ("BASIC-80", 121, 6),
     }[machine]
     shot_sequence(machine, sc, view, title_frame)
     bpy.ops.object.select_all(action="DESELECT")
@@ -121,9 +126,16 @@ def save(machine, sc, view, project, out):
             area.spaces.active.shading.use_scene_world = True
     import timeline
 
-    tube = "RGB monitor" if machine == "dtk" else "Sony • 14 inch Trinitron"
+    tube = {"dtk": "RGB monitor", "kaypro": "Green CRT"}.get(machine, "Sony • 14 inch Trinitron")
     timeline._screen(bpy.data.objects[tube], out / "atlas.png")
-    if machine == "dtk":
+    if machine == "kaypro":
+        power = bpy.data.objects["PowerLED"].active_material.node_tree
+        strength = power.nodes["Principled BSDF"].inputs["Emission Strength"]
+        for frame, value in ((1, 0.15), (31, 10)):
+            strength.default_value = value
+            strength.keyframe_insert(data_path="default_value", frame=frame)
+        timeline._interpolate(power, "CONSTANT")
+    if machine in ("dtk", "kaypro"):
         # Derive the lens emission from the same access times as Web Audio.
         lamp = bpy.data.objects["DriveLED"].active_material.node_tree
         strength = lamp.nodes["Principled BSDF"].inputs["Emission Strength"]
@@ -151,6 +163,7 @@ def save(machine, sc, view, project, out):
         "amiga": [("SystemDisk", 0, 0, 0.9), ("GameDisk", 1, 5.6, 0.9)],
         "c64": [("GameDisk", 1, 0, 0.68), ("DriveLever", 1, 0.70, 0.2)],
         "dtk": [],
+        "kaypro": [],
         "ti": [("Cartridge", 1, 0, 0.9)],
     }
     for name, axis, offset, duration in movement[machine]:
@@ -184,7 +197,7 @@ def save(machine, sc, view, project, out):
 
 
 def generate(machine, sc, args, view, out, project):
-    if machine != "dtk":
+    if machine not in ("dtk", "kaypro"):
         prepare(machine)
     if "motion" in args:
         import insertion
@@ -200,7 +213,7 @@ def generate(machine, sc, args, view, out, project):
     sc.render.use_persistent_data = True
     angle_map = {}
     for angle in ("desk", "deck", "play"):
-        if machine != "dtk":
+        if machine not in ("dtk", "kaypro"):
             pose(machine, 0, 0, 0)
         mapping = view(angle)
         angle_map[angle] = mapping
@@ -227,7 +240,7 @@ def generate(machine, sc, args, view, out, project):
                 )
 
         render(angle)
-        if angle == "play" or not final or machine == "dtk":
+        if angle == "play" or not final or machine in ("dtk", "kaypro"):
             continue
         if machine == "amiga":
             pose(machine, 0, 1, 0)

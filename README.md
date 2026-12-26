@@ -2,17 +2,24 @@
 
 **[Choose a room on GitHub Pages](https://miguelelgallo.github.io/computer-museum/)**
 
-Load a cassette on an Atari 65XE, race on a Commodore 64, fly on an Amiga 500, boot a DTK Tech-1230 from its hard drive or slide a cartridge into a TI-99/4A. Each room has an original game and a Blender model you can inspect in 3D. The Atari, Commodore and TI rooms use a 14-inch Sony Trinitron. The DTK uses an RGB monitor.
+Load a cassette on an Atari 65XE, race on a Commodore 64, fly on an Amiga 500, boot a DTK Tech-1230 from its hard drive, slide a cartridge into a TI-99/4A or write BASIC on a Kaypro 10. You can inspect each computer in 3D. The Atari, Commodore and TI rooms use a 14-inch Sony Trinitron. The DTK uses an RGB monitor. The Kaypro has a built-in green screen.
 
-![Five computer rooms including the TI-99/4A](docs/rooms.webp)
+![Six computer rooms including the Kaypro 10](docs/rooms.webp)
 
-| Room | Game | One click starts the sequence | Load time | Blender source |
+| Room | Software | One click starts the sequence | Load time | Blender source |
 | --- | --- | --- | --- | --- |
 | [01 · Atari 65XE](https://miguelelgallo.github.io/computer-museum/#atari) | Star Run | **Load from tape** plays a compact cassette, the kind used for a mixtape. Listen for the prompt, the latch and three bursts of data. | 9.7 s | [Exhibit 01](blender/Exhibit%2001.blend) |
 | [02 · Commodore 64](https://miguelelgallo.github.io/computer-museum/#c64) | Coast 64 | **Load from disk** inserts a 5¼-inch floppy into a 1541-II, locks the lever and types the load command. | 8.4 s | [Exhibit 02](blender/Exhibit%2002.blend) |
 | [03 · Amiga 500](https://miguelelgallo.github.io/computer-museum/#amiga) | Skywake | **Boot & load game** starts a simulated Workbench desktop from the internal 3½-inch drive (DF0). The external drive (DF1) reads the game from a second disk. | 10.8 s | [Exhibit 03](blender/Exhibit%2003.blend) |
 | [04 · DTK Tech-1230](https://miguelelgallo.github.io/computer-museum/#dtk) | Volt | **Boot from HDD** starts a simulated memory test and DOS, then runs the installed game from drive C. | 7.8 s | [Exhibit 04](blender/Exhibit%2004.blend) |
 | [05 · TI-99/4A](https://miguelelgallo.github.io/computer-museum/#ti) | Firefly | **Insert cartridge** slides the Command Module into its slot and selects Firefly from the TI program menu. | 5.4 s | [Exhibit 05](blender/Exhibit%2005.blend) |
+| [06 · Kaypro 10](https://miguelelgallo.github.io/computer-museum/#kaypro) | BASIC-80 | **Start BASIC** boots from the 10 MB hard disk, selects CP/M user area 7 and starts MBASIC. | 6 s | [Exhibit 06](blender/Exhibit%2006.blend) |
+
+## Programming the Kaypro 10
+
+At `Ok`, type `PRINT 6*7` and press **Return** to see `42`. On a touchscreen, tap the green screen or the command field to open the keyboard. Use **↑** to recall a command. You can switch between views while you work. Resetting the Kaypro or leaving the room clears the program.
+
+Try a [short program with a loop and keyboard input](docs/mbasic.md) and see which BASIC-80 commands the exhibit supports.
 
 ## How to play
 
@@ -26,7 +33,7 @@ Press again to retry. Opening the storage view, 3D view or exhibit notes pauses 
 
 ## Open the exhibit
 
-The portable build is a single HTML file with the models, images, typefaces, five games and audio embedded. Open `dist/Computer Museum.html` in a browser after building. You can copy that file to another computer. The separate `dist/Star Run.wav` is the sound of one complete Atari load.
+The portable build is a single HTML file with the models, images, typefaces, five games, BASIC interpreter and audio embedded. Open `dist/Computer Museum.html` in a browser after building. You can copy that file to another computer. The separate `dist/Star Run.wav` is the sound of one complete Atari load.
 
 To build from a fresh checkout, use Node 22.12+ or a recent Node 24 or 26 release.
 
@@ -44,10 +51,11 @@ For development, run `npm run dev` and open the local address it prints. The ord
 | Drive / Drives | Watch the disks slide in. On the Amiga, follow the activity light from the keyboard to the external drive. |
 | Case | On the DTK, click the red Reset button to boot. Watch for the hard drive light next to the green Turbo button. |
 | Module | Tap the Firefly label to insert the TI cartridge. Listen for the click and two beeps. |
-| Screen | Play the room’s game. Keyboard and pointer controls work in the desk view too. |
+| Panel | Look at the Kaypro’s power and drive-ready lights. The floppy drive stays empty. |
+| Screen | Enter BASIC commands on the Kaypro or play the room’s game. Keyboard and pointer controls work in the desk view too. |
 | 3D view | Drag to rotate, scroll or pinch to zoom, and right-drag to pan. Requires WebGL 2. |
 
-Open **Exhibit notes** to download the loading sounds for each machine as a WAV file. Tap **Test sound** to play two short tones through the same speaker connection the game uses. The Atari, C64, DTK and TI title screens wait quietly for you to start playing. If audio is interrupted, return to the tab and tap **Tap to resume sound**. On iPad, check media volume, Silent Mode and the selected audio output in Control Center.
+Open **Exhibit notes** to download the loading sounds for each machine as a WAV file. Tap **Test sound** to play two short tones through the same speaker connection the exhibit uses. The Kaypro goes quiet when BASIC is ready. The Atari, C64, DTK and TI title screens wait quietly for you to start playing. If audio is interrupted, return to the tab and tap **Tap to resume sound**. On iPad, check media volume, Silent Mode and the selected audio output in Control Center.
 
 The museum requests [media playback](https://developer.mozilla.org/en-US/docs/Web/API/AudioSession/type) in supporting browsers. This can pause another app’s music. Muting the museum or leaving a room releases this request.
 
@@ -55,13 +63,13 @@ In the Atari room you can select the original 20-second leader to extend the tot
 
 ## How the exhibit works
 
-- The default camera views use Blender Cycles renders. Blender exports the coordinates of the curved tube, reels and Play key so that the live display and the transport line up with the hardware. The separate Three.js viewer loads the same geometry from the [Atari](public/exhibit.glb), [C64](public/c64.glb), [Amiga](public/amiga.glb), [DTK](public/dtk.glb) or [TI](public/ti.glb) model.
+- The default camera views use Blender Cycles renders. Blender exports the coordinates of the curved tube, reels and Play key so that the live display and the transport line up with the hardware. The separate Three.js viewer loads the same geometry from the [Atari](public/exhibit.glb), [C64](public/c64.glb), [Amiga](public/amiga.glb), [DTK](public/dtk.glb), [TI](public/ti.glb) or [Kaypro](public/kaypro.glb) model.
 - The Atari recorder synthesizes the prompt, keys, motor, TV speaker and cassette tones. The browser decodes the waveform and verifies every record. The 240 bytes supply the ship, palette and course for *Star Run*. The [signal notes](docs/tape.md) describe the two audio paths, record layout, shortened leader and tests.
 - The Commodore machines read game data from virtual floppy disks and verify each sector. Compare the chunky road markings and engine tone in *Coast 64* with the scrolling landscape and sampled stereo sound in *Skywake*. The [disk notes](docs/floppy.md) explain the two loading sequences and the graphics and sound limits each game follows.
 - The DTK loads *Volt* from three checked hard disk sectors. The [hard drive notes](docs/hdd.md) describe the simulated startup, 16-color EGA graphics and single PC speaker.
 - The TI reads the garden maps and font from a simulated cartridge. The [Command Module notes](docs/cartridge.md) explain the two beeps, menu and how *Firefly* uses the TI video and sound chips.
-- JavaScript runs all five games. The startup screens and loading times are illustrative. The exhibit uses selected hardware constraints without emulating the original CPUs or operating systems. It cannot boot arbitrary programs.
-- Each editable Blender scene includes its own 17-second demonstration. In Blender, use camera view and Material Preview or Rendered shading, then play the timeline from frame 1. Camera markers cut between the desk, storage device and game. The screen frames and sound are packed into the file. The interactive game lives in the browser.
+- JavaScript runs all five games and a subset of BASIC-80. The startup screens and loading times are illustrative. The exhibit uses selected hardware constraints without emulating the original CPUs or operating systems. It cannot boot arbitrary programs.
+- Each editable Blender scene includes its own 17-second demonstration. In Blender, use camera view and Material Preview or Rendered shading, then play the timeline from frame 1. Camera markers cut between the desk, storage device and screen. The screen frames and sound are packed into the file. The games and BASIC prompt are interactive in the browser.
 
 ## Hardware references
 
@@ -75,6 +83,8 @@ The [DTK product catalog](https://thecomputerarchive.com/archivemain/Computer%20
 
 The [Science Museum Group collection](https://collection.sciencemuseumgroup.org.uk/objects/co410431/texas-instruments-ti-99-4a-personal-computer) supplied the TI case and module dimensions. [Teardown photos](https://www.oldcomputr.com/texas-instruments-ti-994a-1981/) helped locate the keyboard, module guides and connectors. The cartridge label and game are original to this exhibit.
 
+The Kaypro’s proportions follow the [1983 product specifications](https://retrocmp.de/kaypro/cc_1983-12_kaypro-10.pdf#page=1). [Front panel and keyboard photos](https://www.ripleyauctions.com/auction-lot/vintage-kaypro-10-full-featured-transportable-co_ADC4F78873) and [side views](https://q7.neurotica.com/Oldtech/Kaypro/Kaypro10.html) informed the model. The keyboard angle and cable position are estimates. The startup follows the [Kaypro 10 User Guide, page 51](https://retronik.silicium.org/DOCUMENTS/Info/Kaypro/NLS%20Kaypro%2010%20User%20Guide%20%28NLS%201983.05%29.pdf#page=58).
+
 Three.js and bundled font licenses are in [third-party.txt](public/third-party.txt).
 
 ## Verification
@@ -86,7 +96,7 @@ npx playwright install chromium
 npm run smoke
 ```
 
-The smoke test opens the portable build with desktop and touch controls. It checks full and short timing, cancellation, WAV download, the Web Audio buffer, 3D controls, loading, gameplay, retry and reset. Set `MUSEUM_ALL_3D=1` to exercise WebGL in all five rooms. Set `MUSEUM_URL` to test an HTTP version on both passes. Set `MUSEUM_SHOTS` to an external directory to capture screenshots. Use `npm run format` for the web sources.
+The smoke test opens the portable build with desktop and touch controls. It checks full and short timing, cancellation, WAV download, the Web Audio buffer, 3D controls, loading, gameplay, retry, BASIC input and reset. Set `MUSEUM_ALL_3D=1` to exercise WebGL in all six rooms. Set `MUSEUM_URL` to test an HTTP version on both passes. Set `MUSEUM_SHOTS` to an external directory to capture screenshots. Use `npm run format` for the web sources.
 
 To check the final audio signal in an iPad-sized touch browser, serve the site with `npm run dev` and use the local URL it prints. Run the following in a second terminal.
 

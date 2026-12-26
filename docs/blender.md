@@ -15,14 +15,14 @@ export JOB=/Volumes/ex1/tmp/computer-museum
 ./blender/run.sh final desk deck play
 ./blender/run.sh final deck pressed
 ./blender/publish.sh
-for machine in c64 amiga dtk ti; do
+for machine in c64 amiga dtk ti kaypro; do
   ./blender/run.sh "$machine" glb
   ./blender/run.sh "$machine" final desk deck play
-  if [ "$machine" != dtk ]; then ./blender/run.sh "$machine" motion; fi
+  if [ "$machine" != dtk ] && [ "$machine" != kaypro ]; then ./blender/run.sh "$machine" motion; fi
 done
 ```
 
-The wrapper points temporary storage, Blender user resources and cache directories at the external job directory. The builder checks Blender’s actual temporary path. It writes the renders and camera projections to `$JOB/renders`. The publish script encodes four WebP files and transfers the matching projections to `src/angles.json`. The Commodore, DTK and TI builders publish the WebP files and projections directly. The `motion` pass renders 16 intermediate positions for each insertion. It packs the cropped images into a WebP sheet for the browser to synchronize with the loading audio. Update `src/motion.json` if you move a disk or cartridge outside its crop on the 1320 × 550 reference grid. Run the full set after moving the camera or any device.
+The wrapper points temporary storage, Blender user resources and cache directories at the external job directory. The builder checks Blender’s actual temporary path. It writes the renders and camera projections to `$JOB/renders`. The publish script encodes four WebP files and transfers the matching projections to `src/angles.json`. The Commodore, DTK, TI and Kaypro builders publish the WebP files and projections directly. The `motion` pass renders 16 intermediate positions for each insertion. It packs the cropped images into a WebP sheet for the browser to synchronize with the loading audio. Update `src/motion.json` if you move a disk or cartridge outside its crop on the 1320 × 550 reference grid. Run the full set after moving the camera or any device.
 
 ## Generate the timeline
 
@@ -33,13 +33,15 @@ export TMPDIR="$JOB/temp" TMP="$JOB/temp" TEMP="$JOB/temp"
 node blender/atlas.mjs
 ./blender/run.sh save
 ./blender/run.sh atari portrait
-for machine in c64 amiga dtk ti; do
+for machine in c64 amiga dtk ti kaypro; do
   node blender/atlas.mjs "$machine"
   ./blender/run.sh "$machine" animation
   ./blender/run.sh "$machine" portrait
 done
 ```
 
-The atlas generator uses the actual game and media decoder to draw 255 display frames plus one unused tile, then writes a PCM WAV. The save script packs both assets, converts lettering to geometry, animates the cassette, floppy or cartridge mechanism, and adds camera cuts. The verification script reopens the file, checks the packed assets and key states, renders three Atari sample frames, and compares a mixdown to the source WAV at its two-second offset. The portrait pass renders the gallery view with the game’s title on the CRT. The DTK timeline uses the hard drive access times in `activity.json` to animate the HDD lamp, with the PC speaker effects synchronized to a recorded paddle sequence. The Commodore, DTK and TI demonstrations mix down the same Web Audio voices used by the browser for the final seconds of play. The TI timeline shows a module travelling 87 mm, the program menu and a recorded series of jumps in *Firefly*. The interactive version keeps stereo output on the Amiga.
+The atlas generator uses the browser display code to draw 255 display frames plus one unused tile, then writes a PCM WAV. The save script packs both assets, converts lettering to geometry, animates the cassette, floppy or cartridge mechanism, and adds camera cuts. The verification script reopens the file, checks the packed assets and key states, renders three Atari sample frames, and compares a mixdown to the source WAV at its two-second offset. The portrait pass renders the gallery view with the title or BASIC prompt on the CRT. The DTK timeline uses the hard drive access times in `activity.json` to animate the HDD lamp, with the PC speaker effects synchronized to a recorded paddle sequence. The Commodore, DTK and TI demonstrations mix down the same Web Audio voices used by the browser for the final seconds of play. The TI timeline shows a module travelling 87 mm, the program menu and a recorded series of jumps in *Firefly*. The interactive version keeps stereo output on the Amiga.
+
+The Kaypro timeline follows its six-second hard drive startup, including the two red lamps, disk and keyboard sounds, and the automatic `USER 7` and `MBASIC` commands. It ends with a blinking cursor on the green CRT. The detachable keyboard is in `blender/kay_keys.py` and the case, panel and cable are in `blender/kaypro.py`.
 
 The saved scene targets the external render directory. Choose a new output directory if you move the file to another machine. The browser viewer needs a separate `npm run build` after regenerating assets.

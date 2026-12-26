@@ -65,8 +65,9 @@ title = {
     "amiga": "Skywake",
     "dtk": "Volt",
     "ti": "Firefly",
+    "kaypro": "BASIC-80",
 }[machine]
-number = {"atari": 1, "c64": 2, "amiga": 3, "dtk": 4, "ti": 5}[machine]
+number = {"atari": 1, "c64": 2, "amiga": 3, "dtk": 4, "ti": 5, "kaypro": 6}[machine]
 job = Path(os.environ["JOB"]).resolve()
 assert Path(bpy.app.tempdir).resolve().is_relative_to(job)
 print("Blender tempdir", bpy.app.tempdir, flush=True)
@@ -101,12 +102,23 @@ else:
     source = directory / "drive.wav"
     assert atlas.packed_file.data == (directory / "atlas.png").read_bytes()
     assert strip.sound.packed_file.data == source.read_bytes()
-    if machine == "dtk":
+    if machine in ("dtk", "kaypro"):
         assert "GameDisk" not in sc.objects
-        for frame, name in [(1, "Desk"), (27, "Case"), (54, "Desk"), (79, "RGB")]:
+        shots = [(1, "Desk"), (27, "Case"), (54, "Desk"), (79, "RGB")]
+        if machine == "kaypro":
+            shots = [(1, "Desk"), (27, "Panel"), (62, "Monitor")]
+            strength = (
+                sc.objects["PowerLED"]
+                .active_material.node_tree.nodes["Principled BSDF"]
+                .inputs["Emission Strength"]
+            )
+            for frame in (1, 30, 31, 255):
+                sc.frame_set(frame)
+                assert (strength.default_value > 1) == (frame >= 31)
+        for frame, name in shots:
             sc.frame_set(frame)
             assert sc.camera.name == name
-        assert sc.timeline_markers["Volt"].frame == 148
+        assert sc.timeline_markers[title].frame == (121 if machine == "kaypro" else 148)
         lamp = sc.objects["DriveLED"].active_material.node_tree
         strength = lamp.nodes["Principled BSDF"].inputs["Emission Strength"]
         activity = json.loads((directory / "activity.json").read_text())
