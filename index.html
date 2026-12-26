@@ -8,7 +8,7 @@
     <link rel="icon" href="/mark.svg" />
     <meta
       name="description"
-      content="Explore the Atari 65XE, Commodore 64, Amiga 500 and DTK Tech-1230 in 3D. Play four original games from cassette, floppy disk and hard drive."
+      content="Explore the Atari 65XE, Commodore 64, Amiga 500, DTK Tech-1230 and TI-99/4A in 3D. Play five original games from cassette, floppy disk, hard drive and cartridge."
     />
   </head>
   <body data-room="rooms" data-view="desk" data-mode="ready">
@@ -44,6 +44,10 @@
         <circle cx="17" cy="10.5" r="2" />
         <path d="M7 12.5h10M6 19l1.5-3h9l1.5 3" />
       </symbol>
+      <symbol id="i-module" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="16" rx="1.8" />
+        <path d="M5 7h14M5 10h14M5 20v-7h14v7M8 16h3" />
+      </symbol>
       <symbol id="i-hdd" viewBox="0 0 24 24">
         <path d="M2 14 5.3 5.4A2 2 0 0 1 7.2 4h9.6a2 2 0 0 1 1.9 1.4L22 14" />
         <rect x="2" y="12" width="20" height="8" rx="2.2" />
@@ -74,7 +78,7 @@
     <main aria-label="Computer Museum">
       <section id="gallery" aria-labelledby="galleryTitle">
         <h1 id="galleryTitle">Choose a room</h1>
-        <p>Play four original games designed around the limits of 1980s hardware.</p>
+        <p>Play five original games designed around the limits of 1980s hardware.</p>
         <div class="rooms">
           <a href="#atari">
             <div class="print"><img alt="" data-portrait="atari" width="1100" height="920" /></div>
@@ -116,6 +120,17 @@
               <h2>DTK Tech-1230</h2>
               <div class="format">
                 <svg><use href="#i-hdd" /></svg>Internal hard drive
+              </div>
+            </div>
+            <svg class="arrow"><use href="#i-arrow" /></svg>
+          </a>
+          <a href="#ti">
+            <div class="print"><img alt="" data-portrait="ti" width="1100" height="920" /></div>
+            <div class="caption">
+              <div class="year">Room 05 <i></i> 1981</div>
+              <h2>TI-99/4A</h2>
+              <div class="format">
+                <svg><use href="#i-module" /></svg>Command Module
               </div>
             </div>
             <svg class="arrow"><use href="#i-arrow" /></svg>
@@ -316,6 +331,28 @@
         <p>
           This exhibit simulates the startup and drive sounds. We chose a 40 MB hard drive, a 16-color
           EGA display and a single PC speaker for this configuration.
+        </p>
+      </div>
+      <div id="notes-ti" hidden>
+        <div class="spec"><span>1981</span><i></i>TMS9900<i></i>16-bit</div>
+        <p>
+          Texas Instruments put a cartridge slot beside the keyboard. Slide in a
+          <strong>Command Module</strong> and the computer can read its program directly.
+        </p>
+        <h3>Listen for two beeps</h3>
+        <p>
+          The first accompanies the title screen. The second acknowledges a key press. Watch the menu add
+          Firefly below TI BASIC. The exhibit presses <strong>2</strong> for you.
+        </p>
+        <h3>Firefly</h3>
+        <p>
+          Tap or press Space to start. Your firefly jumps automatically. Hold the left or right side of
+          the screen or use the arrow keys to land on the leaf with the pink flower. Dodge the red
+          spiders and cross all three ponds with three lives.
+        </p>
+        <p>
+          We designed this original game for a 256 × 192 display. The sound effects simulate the TI’s
+          three tone channels and one noise channel.
         </p>
       </div>
       <button id="download">

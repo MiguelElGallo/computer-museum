@@ -51,7 +51,7 @@ if sys.platform == "darwin":
     if any(d.use for d in prefs.devices):
         sc.cycles.device = "GPU"
 
-machine = next((name for name in ("c64", "amiga", "dtk") if name in args), "atari")
+machine = next((name for name in ("c64", "amiga", "dtk", "ti") if name in args), "atari")
 disk_room = machine != "atari"
 if machine == "dtk":
     import dtk
@@ -185,6 +185,7 @@ def export_glb():
                 "ReelRight",
                 "PlayKey",
                 "GameDisk",
+                "Cartridge",
                 "SystemDisk",
                 "DriveLever",
                 "DriveLED",
@@ -266,7 +267,9 @@ def rig():
     box("Walnut", (0, -0.6, -0.026), (12, 2.38, 0.052), timber(), 0.009)
     wall = mat(
         "Mineral paint",
-        {"dtk": "18243b", "amiga": "173335", "c64": "332842", "atari": "142123"}[machine],
+        {"ti": "192f22", "dtk": "18243b", "amiga": "173335", "c64": "332842", "atari": "142123"}[
+            machine
+        ],
         0.85,
     )
     box("Backdrop", (0, 0.615, 0.54), (12, 0.03, 2.6), wall)
@@ -308,6 +311,7 @@ def rig():
         14,
         0.23,
         {
+            "ti": (0.72, 1, 0.43),
             "dtk": (0.36, 0.59, 1),
             "amiga": (0.48, 0.83, 1),
             "c64": (0.79, 0.46, 1),
@@ -323,6 +327,7 @@ def rig():
         1.8,
         0.36,
         {
+            "ti": (0.55, 0.95, 0.20),
             "dtk": (0.32, 0.54, 1),
             "amiga": (0.27, 0.96, 0.78),
             "c64": (0.45, 0.3, 0.95),
@@ -415,8 +420,11 @@ if "portrait" in args:
 
     timeline._screen(tv, OUT / "atlas.png")
     # Show each game's title screen in the room picker. Entering the desk
-    # starts at power-on and plays the complete disk or tape sequence.
-    sc.frame_set({"atari": 184, "c64": 166, "amiga": 201, "dtk": 159}[machine])
+    # starts at power-on and plays the complete startup sequence.
+    sc.frame_set({"atari": 184, "c64": 166, "amiga": 201, "dtk": 159, "ti": 123}[machine])
+    if machine == "ti":
+        floppy_room.prepare(machine)
+        floppy_room.pose(machine, 1, 0, 0)
     sc.render.resolution_x = 1100
     sc.render.resolution_y = 920
     sc.cycles.samples = 24

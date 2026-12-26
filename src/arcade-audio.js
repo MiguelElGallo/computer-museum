@@ -35,6 +35,50 @@ export function createArcadeAudio(ctx, bus, machine, pcm) {
     paused = value;
     mixer.gain.setTargetAtTime(value ? 0 : 1, ctx.currentTime, 0.015);
   }
+  if (machine === 'ti') {
+    // TMS9919-style mono effects. Each frame writes a 10-bit divider
+    // and a volume attenuated in 2 dB steps to one of three tone channels.
+    const clock = 3579545 / 32;
+    const cues = {
+      start: [0, 360, 1370, 13],
+      jump: [0, 560, 970, 6],
+      point: [1, 1540, 2230, 8],
+      crash: [2, 710, 119, 18],
+      win: [2, 420, 2610, 25],
+    };
+    const noise = ctx.createBuffer(1, 1024, ctx.sampleRate);
+    const samples = noise.getChannelData(0);
+    let shift = 0x4000;
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] = shift & 1 ? 1 : -1;
+      shift = (shift >> 1) | (((shift ^ (shift >> 1)) & 1) << 14);
+    }
+    function fx(type) {
+      const [slot, from, to, frames] = cues[type];
+      const now = ctx.currentTime;
+      const tone = ctx.createOscillator();
+      tone.type = 'square';
+      const env = ctx.createGain();
+      for (let i = 0; i < frames; i++) {
+        const f = i / (frames - 1);
+        const divisor = Math.round(clock / (from * (to / from) ** f));
+        tone.frequency.setValueAtTime(clock / divisor, now + i / 60);
+        env.gain.setValueAtTime(0.074 * 10 ** (-Math.floor(10 * f * f) / 10), now + i / 60);
+      }
+      env.gain.linearRampToValueAtTime(0, now + frames / 60);
+      env.connect(mixer);
+      sound(slot, tone, env);
+      tone.onended = () => env.disconnect();
+      tone.stop(now + frames / 60);
+      if (type === 'crash') {
+        const burst = ctx.createBufferSource();
+        burst.buffer = noise;
+        burst.playbackRate.value = 3579545 / 512 / ctx.sampleRate;
+        sound(3, burst, env);
+      }
+    }
+    return { fx, pause, stop };
+  }
   if (machine === 'dtk') {
     // One speaker, one square wave. Stepped timer divisors give the short
     // sweeps a distinctive PC buzz. A new effect cuts off the previous one.

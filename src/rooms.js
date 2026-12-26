@@ -2,6 +2,7 @@ import { asset } from './asset.js';
 import regions from './motion.json';
 import c64Views from './c64-angles.json';
 import amigaViews from './amiga-angles.json';
+import tiViews from './ti-angles.json';
 import dtkViews from './dtk-angles.json';
 
 export const rooms = {
@@ -78,6 +79,26 @@ export const rooms = {
     ],
     views: dtkViews,
   },
+  ti: {
+    name: 'TI-99/4A',
+    title: 'Firefly',
+    directional: true,
+    short: 'TI',
+    year: 1981,
+    spec: 'Texas Instruments · 16-bit',
+    medium: 'cartridge',
+    icon: 'module',
+    angle: 'Module',
+    detail: 'Command Module',
+    action: 'Insert cartridge',
+    desk: 'Silver and black Texas Instruments TI-99/4A with a Sony Trinitron and Firefly cartridge',
+    deck: 'The Firefly Command Module in the guide beside the TI keyboard',
+    cuts: [
+      [1.05, 'desk'],
+      [2.15, 'play'],
+    ],
+    views: tiViews,
+  },
 };
 export function prepareViews(machine) {
   const keys = ['desk', 'deck', 'play'];
@@ -96,7 +117,7 @@ export function prepareViews(machine) {
 }
 
 // These are 16 cropped Cycles frames per insertion. The idle camera image
-// supplies the rest of the desk so even the largest animation is under 1 MB.
+// supplies the rest of the desk so only the moving region needs new pixels.
 export function createTransport(container) {
   const panel = document.createElement('canvas');
   panel.className = 'insertion';
@@ -107,7 +128,7 @@ export function createTransport(container) {
     sheet;
   return (key, views, elapsed) => {
     const system = key === 'amiga' && elapsed < 5.6;
-    const part = system ? 'system' : 'disk';
+    const part = key === 'ti' ? 'module' : system ? 'system' : 'disk';
     const start = key === 'amiga' && !system ? 5.6 : 0;
     const tile = Math.round(((elapsed - start) * 17) / 0.9) - 1;
     const img = views?.[part];

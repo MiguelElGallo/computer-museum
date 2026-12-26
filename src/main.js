@@ -129,7 +129,11 @@ function picture(view) {
   return view;
 }
 function showPhoto() {
-  const animate = room.medium === 'disk' && driveState && camera === 'deck' && !reduced.matches;
+  const animate =
+    (room.medium === 'disk' || room.medium === 'cartridge') &&
+    driveState &&
+    camera === 'deck' &&
+    !reduced.matches;
   transport(machine, animate ? preloads : null, elapsed);
   if (camera === 'orbit') return;
   const next = preloads[picture(camera)];
@@ -160,7 +164,7 @@ function updateLabels() {
   $('#piano').disabled = mode !== 'ready';
   if (mode === 'game' && camera === 'deck') {
     $('#gameTools .hint').textContent = 'Choose Screen to play ' + room.title;
-  } else if (machine === 'dtk') {
+  } else if (machine === 'dtk' || machine === 'ti') {
     $('#gameTools .hint').innerHTML = 'Move with <kbd>←</kbd> <kbd>→</kbd> or touch either side';
   } else if (machine === 'c64') {
     $('#gameTools .hint').innerHTML = 'Steer with <kbd>←</kbd> <kbd>→</kbd> or touch either side';

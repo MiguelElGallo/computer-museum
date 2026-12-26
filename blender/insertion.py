@@ -1,4 +1,4 @@
-"""Render cropped disk travel from the same camera as the still drive view."""
+"""Render cropped media travel from the same camera as the still drive view."""
 
 import json
 import subprocess
@@ -27,6 +27,8 @@ def generate(machine, sc, view, out, project):
             p = (i + 1) / 17
             if machine == "c64":
                 pose(machine, min(p * 0.9 / 0.68, 1), 0, max(0, (p * 0.9 - 0.70) / 0.20))
+            elif machine == "ti":
+                pose(machine, p, 0, 0)
             else:
                 pose(machine, p if part == "disk" else 0, p if part == "system" else 1, 0)
             frame = out / f"{part}-{i:02}.png"

@@ -13,15 +13,20 @@ import bpy
 
 def verify_disk_room(sc, machine, title):
     amiga = machine == "amiga"
-    title_frame = 193 if amiga else 157
+    title_frame = {"ti": 112, "amiga": 193, "c64": 157}[machine]
     expected = [(1, "Desk"), (27, "Drive"), (66, "Desk")]
     if amiga:
         expected.extend([(109, "Drive"), (143, "Desk")])
     expected.append((title_frame - 22, "Trinitron"))
+    if machine == "ti":
+        expected = [(1, "Desk"), (27, "Module"), (47, "Desk"), (63, "Trinitron")]
     markers = sc.timeline_markers
     assert sorted((m.frame, m.camera.name) for m in markers if m.camera) == expected
     assert markers["Load"].frame == 31 and markers[title].frame == title_frame
-    assert sc.objects["Ink • " + title.upper()].parent == sc.objects["GameDisk"]
+    assert (
+        sc.objects["Ink • " + title.upper()].parent
+        == sc.objects["Cartridge" if machine == "ti" else "GameDisk"]
+    )
     assert sc.objects["Desk"].data.shift_x == 0
     assert len({sc.objects[name].data for _, name in expected}) == 3
     for frame, name in expected:
@@ -35,7 +40,7 @@ def verify_disk_room(sc, machine, title):
             sc.frame_set(frame)
             distance = getattr(obj, attribute)[axis] - obj[rest]
             if frame == middle:
-                assert sc.camera.name == "Drive"
+                assert sc.camera.name == ("Module" if machine == "ti" else "Drive")
                 assert 0 < distance / travel < 1
             else:
                 assert isclose(distance, 0 if frame <= start else travel, abs_tol=1e-6)
@@ -44,6 +49,8 @@ def verify_disk_room(sc, machine, title):
         assert markers["DF1 • " + title].frame == 115
         check_motion("SystemDisk", "location", 0, "open_x", -0.056, 31, 38, 45)
         check_motion("GameDisk", "location", 1, "open_y", 0.057, 115, 122, 129)
+    elif machine == "ti":
+        check_motion("Cartridge", "location", 1, "open_y", 0.087, 31, 37, 45)
     else:
         check_motion("GameDisk", "location", 1, "open_y", 0.105, 31, 36, 42)
         check_motion("DriveLever", "rotation_euler", 1, "open_angle", -pi / 2, 41, 43, 45)
@@ -52,8 +59,14 @@ def verify_disk_room(sc, machine, title):
 
 args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 machine = args[0] if args else "atari"
-title = {"atari": "Star Run", "c64": "Coast 64", "amiga": "Skywake", "dtk": "Volt"}[machine]
-number = {"atari": 1, "c64": 2, "amiga": 3, "dtk": 4}[machine]
+title = {
+    "atari": "Star Run",
+    "c64": "Coast 64",
+    "amiga": "Skywake",
+    "dtk": "Volt",
+    "ti": "Firefly",
+}[machine]
+number = {"atari": 1, "c64": 2, "amiga": 3, "dtk": 4, "ti": 5}[machine]
 job = Path(os.environ["JOB"]).resolve()
 assert Path(bpy.app.tempdir).resolve().is_relative_to(job)
 print("Blender tempdir", bpy.app.tempdir, flush=True)

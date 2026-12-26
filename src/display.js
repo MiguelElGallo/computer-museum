@@ -1,4 +1,5 @@
 import atariMaps from './angles.json';
+import { drawCartridge } from './cartridge.js';
 import { drawHdd } from './hdd.js';
 import { drawFloppy } from './floppy.js';
 
@@ -10,23 +11,30 @@ function project(el, corners, w, h) {
     sy = ay - by + cy - dy;
   const g = (sx * (dy - cy) - sy * (dx - cx)) / det;
   const k = ((bx - cx) * sy - (by - cy) * sx) / det;
+  // Position the element at the tube or reel centre with layout. This
+  // keeps desk offsets out of the perspective matrix, so a compositor
+  // flattening it to 2D (e.g. WebKit) still draws a close approximation.
+  const x = (bx * (1 + g) + dx * (1 + k)) / (2 + g + k);
+  const y = (by * (1 + g) + dy * (1 + k)) / (2 + g + k);
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
   el.style.transform =
     'matrix3d(' +
     [
-      (bx - ax + g * bx) / el.width,
-      (by - ay + g * by) / el.width,
+      (bx - ax + g * (bx - x)) / el.width,
+      (by - ay + g * (by - y)) / el.width,
       0,
       g / el.width,
-      (dx - ax + k * dx) / el.height,
-      (dy - ay + k * dy) / el.height,
+      (dx - ax + k * (dx - x)) / el.height,
+      (dy - ay + k * (dy - y)) / el.height,
       0,
       k / el.height,
       0,
       0,
       1,
       0,
-      ax,
-      ay,
+      ax - x,
+      ay - y,
       0,
       1,
     ].join(',') +
@@ -203,6 +211,8 @@ export function createDisplay(canvas, machine = 'atari') {
       ctx.fillStyle = '#050513';
       ctx.fillRect(0, 0, 960, 720);
       ctx.drawImage(game, 0, 23, 960, 674);
+    } else if (machine === 'ti') {
+      drawCartridge(ctx, mode === 'ready' ? (cursor ? -1 : -2) : time);
     } else if (machine === 'dtk') {
       drawHdd(ctx, mode === 'ready' ? (cursor ? -1 : -2) : time);
     } else if (machine !== 'atari') {

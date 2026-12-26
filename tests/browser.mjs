@@ -11,6 +11,7 @@ const machines = [
   { room: 'c64', duration: 8.4 },
   { room: 'amiga', duration: 10.8 },
   { room: 'dtk', duration: 7.8 },
+  { room: 'ti', duration: 5.4 },
 ];
 if (out) mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
@@ -113,7 +114,9 @@ async function exercise(phone) {
     await page.waitForSelector(`body[data-room="${room}"] #back[href="#rooms"]`);
     await wait('ready', 'desk');
     await page.waitForFunction(() => document.querySelector('#photo').naturalWidth > 0);
-    const title = { atari: 'Star Run', c64: 'Coast 64', amiga: 'Skywake', dtk: 'Volt' }[room];
+    const title = { atari: 'Star Run', c64: 'Coast 64', amiga: 'Skywake', dtk: 'Volt', ti: 'Firefly' }[
+      room
+    ];
     assert.equal(await page.textContent('.tape-label span'), title);
     assert.equal(await page.textContent('#loadTitle'), title);
     await shot(prefix + 'desk');
@@ -133,6 +136,10 @@ async function exercise(phone) {
       assert.equal(await page.textContent('#load span'), 'Boot from HDD');
       assert.equal(await page.locator('#notes-dtk').isVisible(), true);
     }
+    if (room === 'ti') {
+      assert.equal(await page.textContent('#load span'), 'Insert cartridge');
+      assert.ok(await page.locator('#notes-ti').isVisible());
+    }
     await downloadSound(duration);
     await click('#close');
     if (!phone && (atari || process.env.MUSEUM_ALL_3D === '1')) await explore(prefix);
@@ -147,6 +154,16 @@ async function exercise(phone) {
       await click('#stop');
       await wait('ready', 'desk');
       assert.equal(await page.locator('.drive-lamp').isVisible(), false);
+    }
+    if (room === 'ti') {
+      await click('[data-angle=deck]');
+      await wait('ready', 'deck');
+      await shot('ti-module');
+      await click('#piano');
+      await page.waitForSelector('.insertion:not([hidden])', { timeout: 3000 });
+      await click('#stop');
+      await wait('ready', 'desk');
+      assert.equal(await page.locator('.insertion').isVisible(), false);
     }
     // Verify a fresh clip on every load, even if a previous room used the same sound graph.
     const clipIndex = await page.evaluate(() => window.clips.length);
@@ -169,6 +186,10 @@ async function exercise(phone) {
       await wait('loading', 'play');
       assert.match(await page.textContent('#phase'), /VOLT|HDD|Volt/);
       assert.equal(await page.locator('.insertion').isVisible(), false);
+    } else if (room === 'ti') {
+      await wait('loading', 'play');
+      assert.match(await page.textContent('#phase'), /Firefly/);
+      assert.equal(await page.locator('.drive-lamp').isVisible(), false);
     } else if (!atari) {
       assert.match(await page.textContent('#phase'), room === 'amiga' ? /DF1:/ : /1541/);
       assert.ok(await page.locator('.drive-lamp').isVisible());
