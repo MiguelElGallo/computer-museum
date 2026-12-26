@@ -15,7 +15,7 @@ export JOB=/Volumes/ex1/tmp/computer-museum
 ./blender/run.sh final desk deck play
 ./blender/run.sh final deck pressed
 ./blender/publish.sh
-for machine in c64 amiga dtk ti kaypro performa; do
+for machine in c64 amiga dtk ti kaypro performa se; do
   ./blender/run.sh "$machine" glb
   ./blender/run.sh "$machine" final desk deck play
   case "$machine" in
@@ -35,7 +35,7 @@ export TMPDIR="$JOB/temp" TMP="$JOB/temp" TEMP="$JOB/temp"
 node blender/atlas.mjs
 ./blender/run.sh save
 ./blender/run.sh atari portrait
-for machine in c64 amiga dtk ti kaypro performa; do
+for machine in c64 amiga dtk ti kaypro performa se; do
   node blender/atlas.mjs "$machine"
   ./blender/run.sh "$machine" animation
   ./blender/run.sh "$machine" portrait
@@ -47,5 +47,7 @@ The atlas generator uses the browser display code to draw 255 display frames plu
 The Kaypro timeline follows its six-second hard drive startup, including the two red lamps, disk and keyboard sounds, and the automatic `USER 7` and `MBASIC` commands. It ends with a blinking cursor on the green CRT. The detachable keyboard is in `blender/kay_keys.py` and the case, panel and cable are in `blender/kaypro.py`.
 
 The Performa timeline shows power-on at frame 31, the System 7 startup screen and the desktop at frame 136. The cursor moves from Paint to Launcher, opens Calculator and clicks 6 × 7 =. The atlas generator checks the result before packing the display frames. The original synthesized chord and drive sounds occupy the first seven seconds after power-on. Rebuild the atlas after changing the [desktop](../src/mac-desktop.js) or [boot sequence](../src/performa.js). The case and display are in `blender/performa.py`. The keyboard and mouse are in `blender/mac_keys.py`.
+
+The Macintosh SE timeline cuts to the front of the case at frame 27 and the built-in CRT at frame 48. The disk activity lamp follows the read bursts in the [startup sound](../src/se-boot.js). The Long Tide opens at frame 129. The demonstration uses the [story parser](../src/long-tide.js) to enter `TUNE`, `EAST` and `LISTEN`. Rebuild the atlas after changing the story, [one-bit display](../src/se-screen.js) or boot sequence. The case and wiring are in `blender/se.py`, the Standard Keyboard is in `blender/se_keys.py` and the mouse is shared with the Performa.
 
 The saved scene targets the external render directory. Choose a new output directory if you move the file to another machine. The browser viewer needs a separate `npm run build` after regenerating assets.

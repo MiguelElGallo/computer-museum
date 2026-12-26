@@ -52,10 +52,11 @@ if sys.platform == "darwin":
         sc.cycles.device = "GPU"
 
 machine = next(
-    (name for name in ("c64", "amiga", "dtk", "ti", "kaypro", "performa") if name in args), "atari"
+    (name for name in ("c64", "amiga", "dtk", "ti", "kaypro", "performa", "se") if name in args),
+    "atari",
 )
 disk_room = machine != "atari"
-if machine in ("dtk", "kaypro", "performa"):
+if machine in ("dtk", "kaypro", "performa", "se"):
     import importlib
 
     hardware = importlib.import_module(machine)
@@ -69,7 +70,7 @@ if disk_room:
 
     OUT = OUT / machine
     OUT.mkdir(exist_ok=True, parents=True)
-    if machine not in ("dtk", "kaypro", "performa"):
+    if machine not in ("dtk", "kaypro", "performa", "se"):
         importlib.import_module(machine).build()
 else:
     xe = group("Atari • 65XE", atari.build, (-0.056, -0.146, 0), 0.018)
@@ -271,6 +272,7 @@ def rig():
     wall = mat(
         "Mineral paint",
         {
+            "se": "142d3b",
             "performa": "272441",
             "kaypro": "3c2220",
             "ti": "192f22",
@@ -320,6 +322,7 @@ def rig():
         14,
         0.23,
         {
+            "se": (0.33, 0.79, 1),
             "performa": (0.50, 0.55, 1),
             "kaypro": (1, 0.46, 0.24),
             "ti": (0.72, 1, 0.43),
@@ -338,6 +341,7 @@ def rig():
         1.8,
         0.36,
         {
+            "se": (0.16, 0.88, 0.86),
             "performa": (0.66, 0.37, 1),
             "kaypro": (1, 0.26, 0.13),
             "ti": (0.55, 0.95, 0.20),
@@ -349,7 +353,7 @@ def rig():
     )
     light(
         "CRT spill",
-        {"dtk": (0, -0.024, 0.344), "performa": (0, -0.061, 0.259)}.get(
+        {"se": (0, -0.060, 0.22), "dtk": (0, -0.024, 0.344), "performa": (0, -0.061, 0.259)}.get(
             machine, (-0.012, 0.013, 0.157)
         ),
         (0, -0.25, 0.065),
@@ -378,7 +382,7 @@ def view(which):
     if disk_room:
         settings.update(
             hardware.cameras
-            if machine in ("dtk", "kaypro", "performa")
+            if machine in ("dtk", "kaypro", "performa", "se")
             else floppy_room.cameras(machine)
         )
     loc, aim, cam.lens, cam.shift_x, cam.shift_y = settings[which]
@@ -420,7 +424,7 @@ def view(which):
     if disk_room:
         mapping.update(
             hardware.anchors(xy)
-            if machine in ("dtk", "kaypro", "performa")
+            if machine in ("dtk", "kaypro", "performa", "se")
             else floppy_room.anchors(machine, xy)
         )
         return mapping
@@ -453,6 +457,7 @@ if "portrait" in args:
             "ti": 123,
             "kaypro": 123,
             "performa": 147,
+            "se": 141,
         }[machine]
     )
     if machine == "ti":
@@ -466,6 +471,9 @@ if "portrait" in args:
     if machine == "dtk":
         camera.location = (0.47, -1.32, 0.69)
         target = Vector((0, -0.04, 0.20))
+    if machine == "se":
+        camera.location = (0.39, -1.02, 0.49)
+        target = Vector((0, -0.014, 0.14))
     if machine == "performa":
         camera.location = (0.45, -1.12, 0.57)
         target = Vector((0, -0.034, 0.163))

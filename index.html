@@ -8,7 +8,7 @@
     <link rel="icon" href="/mark.svg" />
     <meta
       name="description"
-      content="Explore seven computers in 3D. Draw on the Macintosh Performa 400, program a Kaypro 10 in BASIC or play five original games."
+      content="Explore eight computers in 3D. Play The Long Tide on a Macintosh SE, paint on a Performa 400 or write a BASIC program on a Kaypro 10."
     />
   </head>
   <body data-room="rooms" data-view="desk" data-mode="ready">
@@ -51,6 +51,9 @@
       <symbol id="i-terminal" viewBox="0 0 24 24">
         <rect x="2" y="4" width="20" height="16" rx="2" />
         <path d="m6 9 3 3-3 3m6 0h5" />
+      </symbol>
+      <symbol id="i-book" viewBox="0 0 24 24">
+        <path d="M12 6Q8 3 2 4v14q6-1 10 2 4-3 10-2V4q-6-1-10 2v14" />
       </symbol>
       <symbol id="i-return" viewBox="0 0 24 24"><path d="M20 5v10H4m5-5-5 5 5 5" /></symbol>
       <symbol id="i-hdd" viewBox="0 0 24 24">
@@ -162,6 +165,17 @@
             </div>
             <svg class="arrow"><use href="#i-arrow" /></svg>
           </a>
+          <a href="#se">
+            <div class="print"><img alt="" data-portrait="se" width="1100" height="920" /></div>
+            <div class="caption">
+              <div class="year">Room 08 <i></i> 1987</div>
+              <h2>Macintosh SE</h2>
+              <div class="format">
+                <svg><use href="#i-book" /></svg>Text adventure
+              </div>
+            </div>
+            <svg class="arrow"><use href="#i-arrow" /></svg>
+          </a>
         </div>
       </section>
       <div id="exhibit" hidden>
@@ -215,6 +229,11 @@
           <span class="hint">Hold <kbd>Space</kbd> or touch the screen to rise</span>
         </div>
         <form id="basicForm" aria-label="BASIC-80" autocomplete="off" hidden>
+          <div id="storyChoices" role="group" aria-label="Suggested commands" hidden>
+            <button type="button"></button>
+            <button type="button"></button>
+            <button type="button"></button>
+          </div>
           <label for="basicInput">BASIC</label>
           <input
             id="basicInput"
@@ -448,6 +467,28 @@ RUN</pre>
         <p>
           This interactive simulation uses original artwork and sounds. It keeps drawings in memory until
           you reset the Mac or leave the room.
+        </p>
+      </div>
+      <div id="notes-se" hidden>
+        <div class="spec"><span>1987</span><i></i>Apple<i></i>68000<i></i>8 MHz</div>
+        <p>
+          This compact Macintosh has a 9-inch black-and-white screen, an 800K floppy drive and a 20 MB
+          SCSI hard disk. On the Apple Standard Keyboard, look for the four arrow keys in a row beside
+          the short space bar.
+        </p>
+        <p>
+          Listen for the hard disk as the Mac starts. In this re-creation of System 6, the Finder opens
+          the story for you.
+        </p>
+        <h3>The Long Tide</h3>
+        <p>
+          You’re the lighthouse keeper. The last ferry goes for scrap at dawn unless you can find another
+          use for it. Your pocket radio picks up a voice from thirty years in the future.
+        </p>
+        <p>
+          In this original text adventure, type <code>TUNE</code> and press Return to change the year.
+          Try <code>EAST</code> to walk to the pier or <code>HINT</code> for a clue. After the ending,
+          type <code>RESTART</code> to try a different future.
         </p>
       </div>
       <button id="download">

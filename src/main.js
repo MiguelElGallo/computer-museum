@@ -3,8 +3,9 @@ import './style.css';
 import './gallery.css';
 import './kaypro.css';
 import './performa.css';
+import './se.css';
 import { macSession } from './mac-session.js';
-import { basicPrompt } from './prompt.js';
+import { commandPrompt } from './prompt.js';
 import { rooms, prepareViews, createTransport } from './rooms.js';
 import { encodeWav } from './tape.js';
 import { games, createMedia } from './games.js';
@@ -22,7 +23,7 @@ let display, machine, room, preloads, driveState, cuts, photo;
 const deck = fittings(scene, glass, all('#reels canvas'), $('#piano'));
 const transport = createTransport(scene);
 const mac = macSession(glass, $('#stage'));
-const promptSession = basicPrompt($('#basicForm'), $('#basicLog'));
+const promptSession = commandPrompt($('#basicForm'), $('#basicLog'));
 const audio = createSound((blocked) => {
   $('#resumeAudio').hidden = !blocked;
 });
@@ -168,13 +169,16 @@ function icon(button, name, label) {
 function updateLabels() {
   $('#progress').hidden = mode !== 'loading';
   $('#gameTools').hidden = mode === 'ready' || mode === 'loading';
-  promptSession.show(mode === 'basic' && camera === 'play');
-  $('#gameTools .hint').hidden = mode === 'basic' && camera === 'play';
+  const typing = (mode === 'basic' || mode === 'story') && camera === 'play';
+  promptSession.show(typing);
+  $('#gameTools .hint').hidden = typing;
   $('#explore').hidden = camera !== 'orbit';
   $('#piano').disabled = mode !== 'ready';
   if (mode === 'desktop') {
     $('#gameTools .hint').textContent =
       camera === 'play' ? 'Draw or open an app in Launcher' : 'Choose Screen to use the Mac';
+  } else if (mode === 'story') {
+    $('#gameTools .hint').textContent = 'Choose Screen to continue the story';
   } else if (mode === 'basic') {
     $('#gameTools .hint').textContent = 'Choose Screen to type in BASIC';
   } else if (mode === 'game' && camera === 'deck') {
@@ -332,13 +336,17 @@ function loading() {
       announce('System 7 ready. Drag on the picture to paint or choose an app from Launcher.');
       return;
     }
-    if (machine === 'kaypro') {
+    if (machine === 'se' || machine === 'kaypro') {
       audio.stop();
-      mode = 'basic';
-      promptSession.start();
+      mode = machine === 'se' ? 'story' : 'basic';
+      promptSession.start(mode);
       updateLabels();
       setView('play');
-      announce('BASIC-80 ready. Enter a command, then press Return.');
+      announce(
+        mode === 'story'
+          ? 'The Long Tide. Type a command or choose an action. Type HELP for instructions.'
+          : 'BASIC-80 ready. Enter a command, then press Return.',
+      );
       return;
     }
     audio.finishLoad();
@@ -485,7 +493,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
-  if (mode === 'basic' && e.code !== 'Escape') {
+  if ((mode === 'basic' || mode === 'story') && e.code !== 'Escape') {
     promptSession.key(e);
     return;
   }
@@ -549,7 +557,7 @@ $('#stage').addEventListener('pointerdown', (e) => {
     steer(e);
     tapAxis = touchAxis;
     $('#stage').setPointerCapture(e.pointerId);
-  } else if (mode === 'basic' && camera === 'play' && e.target === glass) {
+  } else if ((mode === 'basic' || mode === 'story') && camera === 'play' && e.target === glass) {
     e.preventDefault();
     promptSession.focus();
   } else if (e.target === glass && camera !== 'play') {
