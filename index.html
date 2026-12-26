@@ -8,7 +8,7 @@
     <link rel="icon" href="/mark.svg" />
     <meta
       name="description"
-      content="Explore the Atari 65XE, Commodore 64, Amiga 500, DTK Tech-1230 and TI-99/4A in 3D. Play five original games from cassette, floppy disk, hard drive and cartridge."
+      content="Explore six 1980s computers in 3D. Program the Kaypro 10 in BASIC or play original games on an Atari 65XE, Commodore 64, Amiga 500, DTK Tech-1230 or TI-99/4A."
     />
   </head>
   <body data-room="rooms" data-view="desk" data-mode="ready">
@@ -48,6 +48,11 @@
         <rect x="2" y="4" width="20" height="16" rx="1.8" />
         <path d="M5 7h14M5 10h14M5 20v-7h14v7M8 16h3" />
       </symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="16" rx="2" />
+        <path d="m6 9 3 3-3 3m6 0h5" />
+      </symbol>
+      <symbol id="i-return" viewBox="0 0 24 24"><path d="M20 5v10H4m5-5-5 5 5 5" /></symbol>
       <symbol id="i-hdd" viewBox="0 0 24 24">
         <path d="M2 14 5.3 5.4A2 2 0 0 1 7.2 4h9.6a2 2 0 0 1 1.9 1.4L22 14" />
         <rect x="2" y="12" width="20" height="8" rx="2.2" />
@@ -78,7 +83,7 @@
     <main aria-label="Computer Museum">
       <section id="gallery" aria-labelledby="galleryTitle">
         <h1 id="galleryTitle">Choose a room</h1>
-        <p>Play five original games designed around the limits of 1980s hardware.</p>
+        <p>Play five original games or write a BASIC program on the Kaypro 10.</p>
         <div class="rooms">
           <a href="#atari">
             <div class="print"><img alt="" data-portrait="atari" width="1100" height="920" /></div>
@@ -135,6 +140,17 @@
             </div>
             <svg class="arrow"><use href="#i-arrow" /></svg>
           </a>
+          <a href="#kaypro">
+            <div class="print"><img alt="" data-portrait="kaypro" width="1100" height="920" /></div>
+            <div class="caption">
+              <div class="year">Room 06 <i></i> 1983</div>
+              <h2>Kaypro 10</h2>
+              <div class="format">
+                <svg><use href="#i-terminal" /></svg>Program in BASIC
+              </div>
+            </div>
+            <svg class="arrow"><use href="#i-arrow" /></svg>
+          </a>
         </div>
       </section>
       <div id="exhibit" hidden>
@@ -187,6 +203,24 @@
           </button>
           <span class="hint">Hold <kbd>Space</kbd> or touch the screen to rise</span>
         </div>
+        <form id="basicForm" aria-label="BASIC-80" autocomplete="off" hidden>
+          <label for="basicInput">BASIC</label>
+          <input
+            id="basicInput"
+            type="text"
+            maxlength="255"
+            spellcheck="false"
+            aria-label="BASIC command or input"
+            aria-controls="basicLog"
+            autocorrect="off"
+            autocapitalize="off"
+            enterkeyhint="enter"
+          />
+          <button type="submit" aria-label="Return">
+            Return<svg><use href="#i-return" /></svg>
+          </button>
+        </form>
+        <pre class="sr" id="basicLog" role="log" aria-label="Kaypro terminal"></pre>
         <div id="explore" hidden>
           <span class="hint">Drag to rotate · Scroll or pinch to zoom</span>
           <button id="reset">
@@ -353,6 +387,34 @@
         <p>
           We designed this original game for a 256 × 192 display. The sound effects simulate the TI’s
           three tone channels and one noise channel.
+        </p>
+      </div>
+      <div id="notes-kaypro" hidden>
+        <div class="spec"><span>1983</span><i></i>Z80A<i></i>64 KB<i></i>CP/M</div>
+        <p>
+          The keyboard doubles as a lid for this portable computer. Listen as the 10 MB hard disk spins
+          up. The second red light comes on when the drive is ready.
+        </p>
+        <h3>Starting BASIC</h3>
+        <p>
+          The exhibit types <code>USER 7</code> to select the programming area on the disk, then
+          <code>MBASIC</code> to start BASIC-80. At <code>Ok</code>, type <code>PRINT 6*7</code> and
+          press Return.
+        </p>
+        <h3>Write a program</h3>
+        <p>Enter each line separately, including the line numbers.</p>
+        <pre>
+10 FOR I=1 TO 5
+20 PRINT I*I
+30 NEXT I
+RUN</pre>
+        <p>
+          Use <code>LIST</code> to see the program or <code>NEW</code> to clear it. Press ↑ to recall a
+          command. Resetting the Kaypro or leaving this room clears memory.
+        </p>
+        <p>
+          This simulation supports a subset of BASIC-80. Programs stay in memory and have limited
+          execution time. CP/M commands and disk files are unavailable.
         </p>
       </div>
       <button id="download">

@@ -51,12 +51,13 @@ if sys.platform == "darwin":
     if any(d.use for d in prefs.devices):
         sc.cycles.device = "GPU"
 
-machine = next((name for name in ("c64", "amiga", "dtk", "ti") if name in args), "atari")
+machine = next((name for name in ("c64", "amiga", "dtk", "ti", "kaypro") if name in args), "atari")
 disk_room = machine != "atari"
-if machine == "dtk":
-    import dtk
+if machine in ("dtk", "kaypro"):
+    import importlib
 
-    tv = dtk.build()
+    hardware = importlib.import_module(machine)
+    tv = hardware.build()
 else:
     tv = group("Sony • 14 inch Trinitron", trinitron.build, (0.003, 0.067, 0.017), 0.014)
 if disk_room:
@@ -66,7 +67,7 @@ if disk_room:
 
     OUT = OUT / machine
     OUT.mkdir(exist_ok=True, parents=True)
-    if machine != "dtk":
+    if machine not in ("dtk", "kaypro"):
         importlib.import_module(machine).build()
 else:
     xe = group("Atari • 65XE", atari.build, (-0.056, -0.146, 0), 0.018)
@@ -267,9 +268,14 @@ def rig():
     box("Walnut", (0, -0.6, -0.026), (12, 2.38, 0.052), timber(), 0.009)
     wall = mat(
         "Mineral paint",
-        {"ti": "192f22", "dtk": "18243b", "amiga": "173335", "c64": "332842", "atari": "142123"}[
-            machine
-        ],
+        {
+            "kaypro": "3c2220",
+            "ti": "192f22",
+            "dtk": "18243b",
+            "amiga": "173335",
+            "c64": "332842",
+            "atari": "142123",
+        }[machine],
         0.85,
     )
     box("Backdrop", (0, 0.615, 0.54), (12, 0.03, 2.6), wall)
@@ -311,6 +317,7 @@ def rig():
         14,
         0.23,
         {
+            "kaypro": (1, 0.46, 0.24),
             "ti": (0.72, 1, 0.43),
             "dtk": (0.36, 0.59, 1),
             "amiga": (0.48, 0.83, 1),
@@ -327,6 +334,7 @@ def rig():
         1.8,
         0.36,
         {
+            "kaypro": (1, 0.26, 0.13),
             "ti": (0.55, 0.95, 0.20),
             "dtk": (0.32, 0.54, 1),
             "amiga": (0.27, 0.96, 0.78),
@@ -340,7 +348,7 @@ def rig():
         (0, -0.25, 0.065),
         0.46,
         0.241,
-        (0.095, 0.27, 1),
+        (0.13, 0.96, 0.52) if machine == "kaypro" else (0.095, 0.27, 1),
         0.18,
     )
 
@@ -361,7 +369,9 @@ def view(which):
         "play": ((-0.01, -0.83, 0.233), (-0.014, 0.018, 0.193), 56, 0, 0.0),
     }
     if disk_room:
-        settings.update(dtk.cameras if machine == "dtk" else floppy_room.cameras(machine))
+        settings.update(
+            hardware.cameras if machine in ("dtk", "kaypro") else floppy_room.cameras(machine)
+        )
     loc, aim, cam.lens, cam.shift_x, cam.shift_y = settings[which]
     # Overscan keeps the composition intact on wide monitors.
     overscan = sc.render.resolution_x / sc.render.resolution_y / 1.6
@@ -399,7 +409,11 @@ def view(which):
         "crt": [[corner(i / 16, z) for i in range(-16, 17)] for z in [1, -1]],
     }
     if disk_room:
-        mapping.update(dtk.anchors(xy) if machine == "dtk" else floppy_room.anchors(machine, xy))
+        mapping.update(
+            hardware.anchors(xy)
+            if machine in ("dtk", "kaypro")
+            else floppy_room.anchors(machine, xy)
+        )
         return mapping
     mapping.update(
         {
@@ -421,7 +435,9 @@ if "portrait" in args:
     timeline._screen(tv, OUT / "atlas.png")
     # Show each game's title screen in the room picker. Entering the desk
     # starts at power-on and plays the complete startup sequence.
-    sc.frame_set({"atari": 184, "c64": 166, "amiga": 201, "dtk": 159, "ti": 123}[machine])
+    sc.frame_set(
+        {"atari": 184, "c64": 166, "amiga": 201, "dtk": 159, "ti": 123, "kaypro": 123}[machine]
+    )
     if machine == "ti":
         floppy_room.prepare(machine)
         floppy_room.pose(machine, 1, 0, 0)
@@ -433,8 +449,14 @@ if "portrait" in args:
     if machine == "dtk":
         camera.location = (0.47, -1.32, 0.69)
         target = Vector((0, -0.04, 0.20))
+    if machine == "kaypro":
+        camera.location = (0.49, -1.03, 0.54)
+        target = Vector((0, 0.012, 0.114))
+        for name in ("DriveLED", "PowerLED"):
+            lamp = bpy.data.objects[name].active_material.node_tree.nodes["Principled BSDF"]
+            lamp.inputs["Emission Strength"].default_value = 10
     camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
-    cam.lens = 49
+    cam.lens = 54 if machine == "kaypro" else 49
     path = OUT / "portrait.png"
     sc.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)

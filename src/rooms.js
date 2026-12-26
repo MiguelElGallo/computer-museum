@@ -2,6 +2,7 @@ import { asset } from './asset.js';
 import regions from './motion.json';
 import c64Views from './c64-angles.json';
 import amigaViews from './amiga-angles.json';
+import kayproViews from './kaypro-angles.json';
 import tiViews from './ti-angles.json';
 import dtkViews from './dtk-angles.json';
 
@@ -99,11 +100,28 @@ export const rooms = {
     ],
     views: tiViews,
   },
+  kaypro: {
+    name: 'Kaypro 10',
+    title: 'BASIC-80',
+    short: 'Kaypro',
+    year: 1983,
+    spec: 'Z80A · CP/M 2.2',
+    medium: 'hard drive',
+    icon: 'hdd',
+    angle: 'Panel',
+    detail: '10 MB hard disk',
+    action: 'Start BASIC',
+    desk: 'Kaypro 10 portable computer and its detachable keyboard with coiled cable',
+    deck: 'Front panel with power and hard disk ready lamps beside the empty floppy drive',
+    play: 'Kaypro 10 green monochrome display',
+    cuts: [[2.05, 'play']],
+    views: kayproViews,
+  },
 };
 export function prepareViews(machine) {
   const keys = ['desk', 'deck', 'play'];
   if (machine === 'atari') keys.push('pressed');
-  else if (machine !== 'dtk') keys.push('desk-loaded', 'deck-loaded');
+  else if (rooms[machine].medium !== 'hard drive') keys.push('desk-loaded', 'deck-loaded');
   if (machine === 'amiga') keys.push('desk-boot', 'deck-boot');
   keys.push(...Object.keys(regions[machine] || {}));
   const prefix = machine === 'atari' ? '' : machine + '-';

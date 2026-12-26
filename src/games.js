@@ -1,3 +1,4 @@
+import { createKaypro } from './kaypro.js';
 import { createTape } from './tape.js';
 import { createFloppy } from './floppy.js';
 import { createCartridge } from './cartridge.js';
@@ -12,6 +13,7 @@ export const games = { atari, c64, amiga, dtk, ti };
 
 // The visitor, WAV download and Blender demonstration use the same media.
 export function createMedia(machine, options) {
+  if (machine === 'kaypro') return createKaypro();
   const { payload } = games[machine];
   if (machine === 'atari') return createTape(payload, options);
   if (machine === 'dtk') return createHdd(payload);

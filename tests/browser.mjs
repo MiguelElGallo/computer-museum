@@ -12,6 +12,7 @@ const machines = [
   { room: 'amiga', duration: 10.8 },
   { room: 'dtk', duration: 7.8 },
   { room: 'ti', duration: 5.4 },
+  { room: 'kaypro', duration: 6 },
 ];
 if (out) mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
@@ -104,6 +105,62 @@ async function exercise(phone) {
     await wait('ready', 'desk');
     assert.equal(await page.locator('#orbit canvas').count(), 0);
   }
+  async function programKaypro() {
+    async function enter(line) {
+      await click('#basicInput');
+      if (phone) {
+        await page.fill('#basicInput', line);
+        await click('#basicForm button[type=submit]');
+      } else {
+        await page.keyboard.type(line);
+        await page.keyboard.press('Enter');
+      }
+      assert.equal(await page.inputValue('#basicInput'), '');
+    }
+    await wait('basic', 'play');
+    await page.waitForSelector('#basicForm');
+    assert.equal(await page.locator('body.playing').count(), 0);
+    assert.match(await page.textContent('#basicLog'), /A0>USER 7\nA7>MBASIC\nBASIC-80.*\nOk\s*$/s);
+    await shot('kaypro-prompt');
+    await click('#glass');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'basicInput');
+    await enter('PRINT 6*7');
+    assert.match(await page.textContent('#basicLog'), /\n\s*42\s*\nOk\s*$/);
+    await enter('10 FOR I=1 TO 3');
+    await enter('20 PRINT I*I');
+    await enter('30 NEXT I');
+    await click('[data-angle=deck]');
+    await wait('basic', 'deck');
+    const { width, height } = page.viewportSize();
+    await page.setViewportSize({ width, height: height - 20 });
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    assert.ok(await page.isVisible('#glass'));
+    assert.ok(await page.isVisible('.power-lamp'));
+    assert.ok(await page.isVisible('.drive-lamp'));
+    await page.setViewportSize({ width, height });
+    await shot('kaypro-panel');
+    await click('[data-angle=desk]');
+    await wait('basic', 'desk');
+    await click('[data-angle=play]');
+    await wait('basic', 'play');
+    await enter('RUN');
+    assert.match(await page.textContent('#basicLog'), /\nRUN\n\s*1\s*\n\s*4\s*\n\s*9\s*\nOk\s*$/);
+    await shot('kaypro-run');
+    await click('#eject');
+    await wait('ready', 'desk');
+    assert.equal(await page.isVisible('#basicForm'), false);
+    assert.equal(await page.isVisible('.power-lamp'), false);
+    assert.equal(await page.isVisible('.drive-lamp'), false);
+    // Reset must clear program memory as well as the visible terminal.
+    await click('#load');
+    await wait('basic', 'play');
+    await enter('LIST');
+    const log = await page.textContent('#basicLog');
+    assert.doesNotMatch(log, /10 FOR/);
+    assert.match(log, /\nLIST\nOk\s*$/);
+  }
   await page.goto(target, { waitUntil: 'networkidle' });
   await gallery();
   await shot('gallery');
@@ -114,9 +171,14 @@ async function exercise(phone) {
     await page.waitForSelector(`body[data-room="${room}"] #back[href="#rooms"]`);
     await wait('ready', 'desk');
     await page.waitForFunction(() => document.querySelector('#photo').naturalWidth > 0);
-    const title = { atari: 'Star Run', c64: 'Coast 64', amiga: 'Skywake', dtk: 'Volt', ti: 'Firefly' }[
-      room
-    ];
+    const title = {
+      atari: 'Star Run',
+      c64: 'Coast 64',
+      amiga: 'Skywake',
+      dtk: 'Volt',
+      ti: 'Firefly',
+      kaypro: 'BASIC-80',
+    }[room];
     assert.equal(await page.textContent('.tape-label span'), title);
     assert.equal(await page.textContent('#loadTitle'), title);
     await shot(prefix + 'desk');
@@ -139,6 +201,11 @@ async function exercise(phone) {
     if (room === 'ti') {
       assert.equal(await page.textContent('#load span'), 'Insert cartridge');
       assert.ok(await page.locator('#notes-ti').isVisible());
+    }
+    if (room === 'kaypro') {
+      assert.equal(await page.textContent('#load span'), 'Start BASIC');
+      assert.equal(await page.textContent('[data-angle=deck] span'), 'Panel');
+      assert.ok(await page.isVisible('#notes-kaypro'));
     }
     await downloadSound(duration);
     await click('#close');
@@ -168,11 +235,16 @@ async function exercise(phone) {
     // Verify a fresh clip on every load, even if a previous room used the same sound graph.
     const clipIndex = await page.evaluate(() => window.clips.length);
     await click('#load');
-    await wait('loading', atari ? 'deck' : undefined);
+    await wait('loading', atari || room === 'kaypro' ? 'deck' : undefined);
     await page.waitForFunction(() => document.querySelector('progress').value > 0.14);
     if (room === 'amiga') {
       assert.match(await page.textContent('#phase'), /DF0:/);
       assert.ok(await page.locator('.drive-lamp').isVisible());
+    }
+    if (room === 'kaypro') {
+      assert.ok(await page.isVisible('.power-lamp'));
+      assert.equal(await page.isVisible('.insertion'), false);
+      await page.waitForSelector('.drive-lamp:not([hidden])', { timeout: 2500 });
     }
     await shot(prefix + (atari ? 'cassette' : 'drive'));
     assert.deepEqual(await page.evaluate((i) => window.clips[i], clipIndex), {
@@ -190,6 +262,16 @@ async function exercise(phone) {
       await wait('loading', 'play');
       assert.match(await page.textContent('#phase'), /Firefly/);
       assert.equal(await page.locator('.drive-lamp').isVisible(), false);
+    } else if (room === 'kaypro') {
+      await wait('loading', 'play');
+      assert.match(await page.textContent('#phase'), /BASIC/);
+      await shot('kaypro-loading');
+      await programKaypro();
+      await click('#eject');
+      await wait('ready', 'desk');
+      await click('#back');
+      await gallery();
+      continue;
     } else if (!atari) {
       assert.match(await page.textContent('#phase'), room === 'amiga' ? /DF1:/ : /1541/);
       assert.ok(await page.locator('.drive-lamp').isVisible());

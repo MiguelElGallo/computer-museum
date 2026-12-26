@@ -1,4 +1,4 @@
-// Feed the original game and decoded audio into a single packed texture.
+// Capture the running display and synchronized sound for the Blender timeline.
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { createMedia } from '../src/games.js';
@@ -22,7 +22,8 @@ try {
   const atlas = await page.evaluate(async (machine) => {
     const { createDisplay } = await import('/src/display.js');
     const { games, createMedia } = await import('/src/games.js');
-    const { createGame } = games[machine];
+    const programming = machine === 'kaypro';
+    const terminal = programming ? (await import('/src/kaypro.js')).createTerminal() : null;
     const { createArcadeAudio, loadMusic } = await import('/src/arcade-audio.js');
     const tape = createMedia(machine);
     const glass = document.createElement('canvas');
@@ -31,9 +32,11 @@ try {
     const display = createDisplay(glass, machine);
     const cues = [];
     let clock = 0;
-    const game = createGame(display.game, tape.decode(), (type, value) =>
-      cues.push({ time: clock, type, value }),
-    );
+    const game = programming
+      ? null
+      : games[machine].createGame(display.game, tape.decode(), (type, value) =>
+          cues.push({ time: clock, type, value }),
+        );
     // Firefly uses the same left/right controls as a visitor. Signed frame
     // counts at 15 fps carry it across the first two ponds.
     const hops = [
@@ -55,8 +58,8 @@ try {
     const ctx = atlas.getContext('2d');
     for (let i = 0; i < 256; i++) {
       const t = i / 15 - 2;
-      if (machine === 'dtk') activity.push(t >= 0 && tape.progress(t).active);
-      const mode = t < 0 ? 'ready' : t < tape.duration ? 'loading' : 'game';
+      if (machine === 'dtk' || programming) activity.push(t >= 0 && tape.progress(t).active);
+      const mode = t < 0 ? 'ready' : t < tape.duration ? 'loading' : programming ? 'basic' : 'game';
       if (mode === 'game') {
         clock = t - tape.duration;
         const fly = clock - 1.6;
@@ -76,11 +79,16 @@ try {
         } else game.update(1 / 15, fly >= 0 && fly % 0.8 < 0.4, axis);
         game.render();
       }
-      display.draw(mode, t, tape, (1000 * i) / 15);
+      display.draw(mode, t, tape, (1000 * i) / 15, {
+        draw(ctx, now) {
+          terminal.draw(ctx, '', now);
+        },
+      });
       ctx.drawImage(glass, 320 * (i % 16), 240 * Math.floor(i / 16), 320, 240);
     }
     const png = atlas.toDataURL('image/png').split(',')[1];
     if (machine === 'atari') return { png };
+    if (programming) return { png, activity };
     // Render the live Web Audio voices offline on the same timeline as the screen.
     const duration = 15 - tape.duration;
     const offline = new OfflineAudioContext(1, Math.round(duration * 48000), 48000);
@@ -106,7 +114,7 @@ try {
     return { png, activity, pcm: Array.from(rendered.getChannelData(0)) };
   }, machine);
   fs.writeFileSync(out + '/atlas.png', Buffer.from(atlas.png, 'base64'));
-  if (machine === 'dtk') fs.writeFileSync(out + '/activity.json', JSON.stringify(atlas.activity));
+  if (atlas.activity?.length) fs.writeFileSync(out + '/activity.json', JSON.stringify(atlas.activity));
   if (atlas.pcm) {
     const pcm = new Float32Array(tape.pcm.length + atlas.pcm.length);
     pcm.set(tape.pcm);

@@ -1,0 +1,150 @@
+/* Each light follows its lens on the tilted front fascia. */
+[data-room='kaypro'] :is(.drive-lamp, .power-lamp) {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  background: #ff8862;
+  box-shadow:
+    0 0 3px #ff4015,
+    0 0 9px 2px #ff230a97;
+  border-radius: 50%;
+  height: 0.87%;
+}
+[data-room='kaypro'][data-view='deck'] :is(.drive-lamp, .power-lamp) {
+  height: 2.1%;
+}
+[data-room='kaypro'][data-view='play'] :is(.drive-lamp, .power-lamp) {
+  height: 3%;
+}
+[data-room='kaypro'] #piano {
+  transform: translate(-50%, -50%) rotate(5deg);
+  max-width: 6vh;
+}
+[data-room='kaypro'][data-view='deck'] #piano {
+  max-width: 12vh;
+}
+#notes-kaypro code,
+#notes-kaypro pre {
+  font: 500 0.92em/1.5 var(--mono);
+  color: #b5edba;
+}
+#notes-kaypro pre {
+  padding: 12px 18px;
+  background: #0b1410;
+  border-radius: 10px;
+  user-select: text;
+}
+
+#basicForm {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--foot) + 71px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 4px 4px 4px 16px;
+  background: #161817fa;
+  width: min(94vw, 480px);
+  box-shadow: 0 4px 18px #0004;
+}
+#basicForm:focus-within {
+  border-color: #a1e5ab9e;
+}
+#basicForm label {
+  font: 500 13px/1 var(--mono);
+  color: #a0e9a9;
+  letter-spacing: 0.06em;
+}
+#basicInput {
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  outline: none;
+  background: transparent;
+  color: var(--paper);
+  font: 500 16px/1.4 var(--mono);
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  caret-color: #a0e9a9;
+  user-select: text;
+  touch-action: manipulation;
+}
+#basicInput::placeholder {
+  color: #b4b8b2;
+}
+#basicForm button {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--coal);
+  background: #ace9b4;
+  border-radius: 10px;
+  padding: 0 14px;
+  gap: 7px;
+}
+#basicForm button:hover {
+  background: #d7fada;
+}
+#basicForm svg {
+  width: 17px;
+}
+[data-mode='basic'][data-view='play'] #glass {
+  cursor: text;
+}
+[data-room='kaypro'][data-view='play'] #scene {
+  height: min(101vw, 94%);
+  top: 44%;
+}
+@media (max-aspect-ratio: 11/10) {
+  [data-room='kaypro'][data-view='desk'] #scene {
+    height: min(96vw, 52%);
+    transform: translate(-58.5%, -50%);
+  }
+  [data-room='kaypro'][data-view='deck'] #scene {
+    height: min(68vw, 56%);
+    transform: translate(-54.5%, -50%);
+  }
+  [data-room='kaypro'][data-view='play'] #scene {
+    height: min(104vw, 74%);
+    top: 43%;
+  }
+}
+@media (max-width: 420px) {
+  #basicForm {
+    gap: 8px;
+    padding-left: 11px;
+  }
+  #basicForm button {
+    padding: 0 9px;
+  }
+}
+@media (max-height: 680px) and (orientation: landscape) {
+  [data-mode='basic'][data-view='play'] #scene {
+    height: min(94vw, calc(142% - 238px));
+    top: calc(50% - 40px);
+  }
+  #basicForm {
+    bottom: calc(var(--foot) + 58px);
+  }
+}
+body.typing main {
+  min-height: 0;
+  position: fixed;
+  width: 100%;
+  height: var(--visible-height);
+  top: var(--visible-top);
+}
+body.typing :is(nav, #gameTools, header, #back) {
+  display: none;
+}
+body.typing #basicForm {
+  bottom: 6px;
+}
+body.typing[data-view='play'] #scene {
+  height: min(101vw, calc(137% - 98px));
+  top: calc(50% - 23px);
+}

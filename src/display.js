@@ -1,4 +1,5 @@
 import atariMaps from './angles.json';
+import { drawKaypro } from './kaypro.js';
 import { drawCartridge } from './cartridge.js';
 import { drawHdd } from './hdd.js';
 import { drawFloppy } from './floppy.js';
@@ -75,20 +76,23 @@ export function fittings(container, glass, hubs, key) {
     maps = atariMaps;
   const lamp = document.createElement('span');
   lamp.className = 'drive-lamp';
-  container.append(lamp);
+  const power = document.createElement('span');
+  power.className = 'power-lamp';
+  power.hidden = true;
+  container.append(lamp, power);
   function fit() {
     const { crt, reels, key: button } = maps[angle];
     const w = container.clientWidth,
       h = container.clientHeight;
     if (!w || !h) return;
-    glass.hidden = angle === 'deck';
+    // The Kaypro's integrated CRT stays in frame in the front panel view.
+    glass.hidden = angle === 'deck' && crt[0][0][1] < 0;
     if (!glass.hidden) project(glass, mask(glass, crt), w, h);
     hubs.forEach((canvas, i) => {
       canvas.hidden = !reels || angle === 'play';
       if (!canvas.hidden) project(canvas, reels[i], w, h);
     });
     key.hidden = angle === 'play';
-    if (!reels) lamp.hidden = true;
     key.style.left = button[0] * 100 + '%';
     key.style.top = button[1] * 100 + '%';
     key.style.width =
@@ -127,12 +131,17 @@ export function fittings(container, glass, hubs, key) {
   return {
     room(value) {
       maps = value || atariMaps;
-      lamp.hidden = true;
+      lamp.hidden = power.hidden = true;
     },
     light(state) {
       const row = maps[angle];
+      power.hidden = !(row.power && state);
+      if (!power.hidden) {
+        power.style.left = row.power[0] * 100 + '%';
+        power.style.top = row.power[1] * 100 + '%';
+      }
       const pos = state?.drive === 'DF0:' ? row.system : row.activity;
-      lamp.hidden = !(pos && state?.active && angle !== 'play');
+      lamp.hidden = !(pos && state?.active && (angle !== 'play' || row.power));
       if (!lamp.hidden) {
         lamp.style.left = pos[0] * 100 + '%';
         lamp.style.top = pos[1] * 100 + '%';
@@ -200,14 +209,18 @@ export function createDisplay(canvas, machine = 'atari') {
     ctx.shadowBlur = 0;
   }
   let last;
-  function draw(mode, time, tape, now) {
+  function draw(mode, time, tape, now, promptSession) {
     const cursor = now % 1050 < 690;
     const prompt = mode === 'loading' ? 'CLOAD' : '';
     const stamp = mode + ':' + cursor + ':' + document.body.dataset.view;
     if (mode === 'ready' && stamp === last) return;
     last = stamp;
     ctx.imageSmoothingEnabled = false;
-    if (mode === 'game') {
+    if (mode === 'basic') {
+      promptSession.draw(ctx, now);
+    } else if (machine === 'kaypro') {
+      drawKaypro(ctx, mode === 'ready' ? -1 : time);
+    } else if (mode === 'game') {
       ctx.fillStyle = '#050513';
       ctx.fillRect(0, 0, 960, 720);
       ctx.drawImage(game, 0, 23, 960, 674);
