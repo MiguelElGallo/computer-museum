@@ -13,6 +13,7 @@ const machines = [
   { room: 'dtk', duration: 7.8 },
   { room: 'ti', duration: 5.4 },
   { room: 'kaypro', duration: 6 },
+  { room: 'performa', duration: 7 },
 ];
 if (out) mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
@@ -161,6 +162,39 @@ async function exercise(phone) {
     assert.doesNotMatch(log, /10 FOR/);
     assert.match(log, /\nLIST\nOk\s*$/);
   }
+  async function usePerforma() {
+    await wait('desktop', 'play');
+    const glass = page.locator('#glass');
+    const rect = await glass.boundingBox();
+    // The Mac raster sits inside the CRT's overscan border.
+    const select = (x, y) => {
+      const px = rect.x + rect.width * (0.05 + (0.9 * x) / 640);
+      const py = rect.y + rect.height * (0.07 + (0.86 * y) / 480);
+      return phone ? page.touchscreen.tap(px, py) : page.mouse.click(px, py);
+    };
+    const expectScreen = (pattern) => glass.and(page.getByLabel(pattern)).waitFor({ timeout: 2500 });
+    assert.equal(await page.isVisible('#basicForm'), false);
+    await expectScreen(/Paint(?!.*modified)/);
+    await shot('performa-desktop');
+    await select(290, 205);
+    await expectScreen(/Paint.*modified/);
+    await select(84, 203); // Launcher → Calculator
+    await expectScreen(/Calculator/);
+    if (phone) {
+      await select(379, 281); // 6
+      await select(439, 234); // ×
+      await select(259, 234); // 7
+      await select(439, 375); // =
+    } else {
+      for (const key of ['6', 'Shift+Digit8', '7', 'Enter']) await page.keyboard.press(key);
+    }
+    await expectScreen(/Calculator.*\b42\b/);
+    await shot('performa-calculator');
+    await select(84, 121); // The drawing should survive switching applications.
+    await expectScreen(/Paint.*modified/);
+    await select(432, 366); // Undo
+    await expectScreen(/Paint(?!.*modified)/);
+  }
   await page.goto(target, { waitUntil: 'networkidle' });
   await gallery();
   await shot('gallery');
@@ -178,6 +212,7 @@ async function exercise(phone) {
       dtk: 'Volt',
       ti: 'Firefly',
       kaypro: 'BASIC-80',
+      performa: 'System 7.0.1P',
     }[room];
     assert.equal(await page.textContent('.tape-label span'), title);
     assert.equal(await page.textContent('#loadTitle'), title);
@@ -206,6 +241,11 @@ async function exercise(phone) {
       assert.equal(await page.textContent('#load span'), 'Start BASIC');
       assert.equal(await page.textContent('[data-angle=deck] span'), 'Panel');
       assert.ok(await page.isVisible('#notes-kaypro'));
+    }
+    if (room === 'performa') {
+      assert.equal(await page.textContent('#load span'), 'Start Macintosh');
+      assert.equal(await page.textContent('[data-angle=deck] span'), 'Case');
+      assert.ok(await page.isVisible('#notes-performa'));
     }
     await downloadSound(duration);
     await click('#close');
@@ -262,11 +302,13 @@ async function exercise(phone) {
       await wait('loading', 'play');
       assert.match(await page.textContent('#phase'), /Firefly/);
       assert.equal(await page.locator('.drive-lamp').isVisible(), false);
-    } else if (room === 'kaypro') {
+    } else if (room === 'kaypro' || room === 'performa') {
       await wait('loading', 'play');
-      assert.match(await page.textContent('#phase'), /BASIC/);
-      await shot('kaypro-loading');
-      await programKaypro();
+      assert.match(await page.textContent('#phase'), room === 'kaypro' ? /BASIC/ : /System/);
+      assert.equal(await page.isVisible('.insertion'), false);
+      await shot(prefix + 'loading');
+      if (room === 'kaypro') await programKaypro();
+      else await usePerforma();
       await click('#eject');
       await wait('ready', 'desk');
       await click('#back');

@@ -2,9 +2,9 @@
 
 **[Choose a room on GitHub Pages](https://miguelelgallo.github.io/computer-museum/)**
 
-Load a cassette on an Atari 65XE, race on a Commodore 64, fly on an Amiga 500, boot a DTK Tech-1230 from its hard drive, slide a cartridge into a TI-99/4A or write BASIC on a Kaypro 10. You can inspect each computer in 3D. The Atari, Commodore and TI rooms use a 14-inch Sony Trinitron. The DTK uses an RGB monitor. The Kaypro has a built-in green screen.
+Load a cassette on an Atari 65XE, race on a Commodore 64, fly on an Amiga 500, boot a DTK Tech-1230 from its hard drive, slide a cartridge into a TI-99/4A, write BASIC on a Kaypro 10 or paint on a Macintosh Performa 400. You can inspect each computer in 3D. The Atari, Commodore and TI rooms use a 14-inch Sony Trinitron. The DTK uses an RGB monitor. The Kaypro has a built-in green screen. The Mac drives a 14-inch Performa Display.
 
-![Six computer rooms including the Kaypro 10](docs/rooms.webp)
+![Seven computer rooms including the Macintosh Performa 400](docs/rooms.webp)
 
 | Room | Software | One click starts the sequence | Load time | Blender source |
 | --- | --- | --- | --- | --- |
@@ -14,6 +14,13 @@ Load a cassette on an Atari 65XE, race on a Commodore 64, fly on an Amiga 500, b
 | [04 · DTK Tech-1230](https://miguelelgallo.github.io/computer-museum/#dtk) | Volt | **Boot from HDD** starts a simulated memory test and DOS, then runs the installed game from drive C. | 7.8 s | [Exhibit 04](blender/Exhibit%2004.blend) |
 | [05 · TI-99/4A](https://miguelelgallo.github.io/computer-museum/#ti) | Firefly | **Insert cartridge** slides the Command Module into its slot and selects Firefly from the TI program menu. | 5.4 s | [Exhibit 05](blender/Exhibit%2005.blend) |
 | [06 · Kaypro 10](https://miguelelgallo.github.io/computer-museum/#kaypro) | BASIC-80 | **Start BASIC** boots from the 10 MB hard disk, selects CP/M user area 7 and starts MBASIC. | 6 s | [Exhibit 06](blender/Exhibit%2006.blend) |
+| [07 · Macintosh Performa 400](https://miguelelgallo.github.io/computer-museum/#performa) | System 7.0.1P | **Start Macintosh** starts the display, plays the startup chord and opens Launcher and Paint from the 80 MB SCSI hard disk. | 7 s | [Exhibit 07](blender/Exhibit%2007.blend) |
+
+## Using the Macintosh
+
+In **Screen**, pick a color and drag across the lake to paint. Use **Undo** to take back a stroke or **File → Restore Picture** to bring back the original. **Launcher** opens the calculator, computer information and hard disk with one click or tap. Try `6 * 7` and **Enter** on a keyboard, or tap the calculator buttons.
+
+Drag a striped title bar to move a window. Click the square on the left to close it. If you close Launcher, open **Macintosh HD** to find it again. Your drawing survives app and camera changes. Resetting the Mac or leaving the room clears it.
 
 ## Programming the Kaypro 10
 
@@ -33,7 +40,7 @@ Press again to retry. Opening the storage view, 3D view or exhibit notes pauses 
 
 ## Open the exhibit
 
-The portable build is a single HTML file with the models, images, typefaces, five games, BASIC interpreter and audio embedded. Open `dist/Computer Museum.html` in a browser after building. You can copy that file to another computer. The separate `dist/Star Run.wav` is the sound of one complete Atari load.
+The portable build is a single HTML file with the models, images, typefaces, five games, BASIC interpreter, Mac desktop and audio embedded. Open `dist/Computer Museum.html` in a browser after building. You can copy that file to another computer. The separate `dist/Star Run.wav` is the sound of one complete Atari load.
 
 To build from a fresh checkout, use Node 22.12+ or a recent Node 24 or 26 release.
 
@@ -49,13 +56,13 @@ For development, run `npm run dev` and open the local address it prints. The ord
 | Desk | Start the load or click the glass to move closer. |
 | Cassette | Press Play on the recorder. Watch the two hubs turn at different speeds. |
 | Drive / Drives | Watch the disks slide in. On the Amiga, follow the activity light from the keyboard to the external drive. |
-| Case | On the DTK, click the red Reset button to boot. Watch for the hard drive light next to the green Turbo button. |
+| Case | On the DTK, click the red Reset button to boot. Watch for the hard drive light next to the green Turbo button. On the Mac, tap the monitor’s power switch to start both devices. |
 | Module | Tap the Firefly label to insert the TI cartridge. Listen for the click and two beeps. |
 | Panel | Look at the Kaypro’s power and drive-ready lights. The floppy drive stays empty. |
-| Screen | Enter BASIC commands on the Kaypro or play the room’s game. Keyboard and pointer controls work in the desk view too. |
+| Screen | Use the Mac desktop, enter BASIC commands on the Kaypro or play a game. Game controls work in the desk view too. |
 | 3D view | Drag to rotate, scroll or pinch to zoom, and right-drag to pan. Requires WebGL 2. |
 
-Open **Exhibit notes** to download the loading sounds for each machine as a WAV file. Tap **Test sound** to play two short tones through the same speaker connection the exhibit uses. The Kaypro goes quiet when BASIC is ready. The Atari, C64, DTK and TI title screens wait quietly for you to start playing. If audio is interrupted, return to the tab and tap **Tap to resume sound**. On iPad, check media volume, Silent Mode and the selected audio output in Control Center.
+Open **Exhibit notes** to download the loading sounds for each machine as a WAV file. Tap **Test sound** to play two short tones through the same speaker connection the exhibit uses. The Kaypro and Mac go quiet after startup. The Atari, C64, DTK and TI title screens wait quietly for you to start playing. If audio is interrupted, return to the tab and tap **Tap to resume sound**. On iPad, check media volume, Silent Mode and the selected audio output in Control Center.
 
 The museum requests [media playback](https://developer.mozilla.org/en-US/docs/Web/API/AudioSession/type) in supporting browsers. This can pause another app’s music. Muting the museum or leaving a room releases this request.
 
@@ -63,13 +70,14 @@ In the Atari room you can select the original 20-second leader to extend the tot
 
 ## How the exhibit works
 
-- The default camera views use Blender Cycles renders. Blender exports the coordinates of the curved tube, reels and Play key so that the live display and the transport line up with the hardware. The separate Three.js viewer loads the same geometry from the [Atari](public/exhibit.glb), [C64](public/c64.glb), [Amiga](public/amiga.glb), [DTK](public/dtk.glb), [TI](public/ti.glb) or [Kaypro](public/kaypro.glb) model.
+- The default camera views use Blender Cycles renders. Blender exports the coordinates of the curved tube, reels and Play key so that the live display and the transport line up with the hardware. The separate Three.js viewer loads the same geometry from the [Atari](public/exhibit.glb), [C64](public/c64.glb), [Amiga](public/amiga.glb), [DTK](public/dtk.glb), [TI](public/ti.glb), [Kaypro](public/kaypro.glb) or [Mac](public/performa.glb) model.
 - The Atari recorder synthesizes the prompt, keys, motor, TV speaker and cassette tones. The browser decodes the waveform and verifies every record. The 240 bytes supply the ship, palette and course for *Star Run*. The [signal notes](docs/tape.md) describe the two audio paths, record layout, shortened leader and tests.
 - The Commodore machines read game data from virtual floppy disks and verify each sector. Compare the chunky road markings and engine tone in *Coast 64* with the scrolling landscape and sampled stereo sound in *Skywake*. The [disk notes](docs/floppy.md) explain the two loading sequences and the graphics and sound limits each game follows.
 - The DTK loads *Volt* from three checked hard disk sectors. The [hard drive notes](docs/hdd.md) describe the simulated startup, 16-color EGA graphics and single PC speaker.
 - The TI reads the garden maps and font from a simulated cartridge. The [Command Module notes](docs/cartridge.md) explain the two beeps, menu and how *Firefly* uses the TI video and sound chips.
-- JavaScript runs all five games and a subset of BASIC-80. The startup screens and loading times are illustrative. The exhibit uses selected hardware constraints without emulating the original CPUs or operating systems. It cannot boot arbitrary programs.
-- Each editable Blender scene includes its own 17-second demonstration. In Blender, use camera view and Material Preview or Rendered shading, then play the timeline from frame 1. Camera markers cut between the desk, storage device and screen. The screen frames and sound are packed into the file. The games and BASIC prompt are interactive in the browser.
+- The Performa uses a [synthesized startup](src/performa.js) and an [interactive desktop](src/mac-desktop.js) drawn at 640 × 480. The 180 × 110 painting uses an indexed palette. The display doubles each brush pixel in both directions. The desktop, apps, icons, startup sound and lake illustration are original simulations.
+- JavaScript runs the Mac desktop, all five games and a subset of BASIC-80. The startup screens and loading times are illustrative. The exhibit uses selected hardware constraints without emulating the original CPUs or operating systems. It cannot boot arbitrary programs.
+- Each editable Blender scene includes its own 17-second demonstration. In Blender, use camera view and Material Preview or Rendered shading, then play the timeline from frame 1. Camera markers cut between the desk, storage device and screen. The screen frames and sound are packed into the file. The games, BASIC prompt and desktop are interactive in the browser.
 
 ## Hardware references
 
@@ -85,6 +93,8 @@ The [Science Museum Group collection](https://collection.sciencemuseumgroup.org.
 
 The Kaypro’s proportions follow the [1983 product specifications](https://retrocmp.de/kaypro/cc_1983-12_kaypro-10.pdf#page=1). [Front panel and keyboard photos](https://www.ripleyauctions.com/auction-lot/vintage-kaypro-10-full-featured-transportable-co_ADC4F78873) and [side views](https://q7.neurotica.com/Oldtech/Kaypro/Kaypro10.html) informed the model. The keyboard angle and cable position are estimates. The startup follows the [Kaypro 10 User Guide, page 51](https://retronik.silicium.org/DOCUMENTS/Info/Kaypro/NLS%20Kaypro%2010%20User%20Guide%20%28NLS%201983.05%29.pdf#page=58).
 
+The 1992 Macintosh uses [Apple’s Performa 400 specifications](https://support.apple.com/en-us/112040) and the [Performa Display specification](https://savagetaylor.com/TIL/TIL10988.pdf). [Apple’s launch guide](https://www.savagetaylor.com/wp-content/uploads/documents/Apple_Directions/Apple_Direct_1992/Apple_Direct_09-92.pdf#page=25) describes the System 7.0.1P and Launcher bundle. The [case pictures](https://www.vectronicscollections.org/apple/macintoshperforma400.php), [Apple Keyboard II dimensions](https://www.savagetaylor.com/TIL/TIL09446.pdf) and [keyboard photos](https://applerescueofdenver.com/products-page/macintosh-to-powerpc/keyboards-mice-joysticks-macintosh/apple-keyboard-ii-m0487/) informed this model. The bezel profile, control placement and cable routing are estimates.
+
 Three.js and bundled font licenses are in [third-party.txt](public/third-party.txt).
 
 ## Verification
@@ -96,7 +106,7 @@ npx playwright install chromium
 npm run smoke
 ```
 
-The smoke test opens the portable build with desktop and touch controls. It checks full and short timing, cancellation, WAV download, the Web Audio buffer, 3D controls, loading, gameplay, retry, BASIC input and reset. Set `MUSEUM_ALL_3D=1` to exercise WebGL in all six rooms. Set `MUSEUM_URL` to test an HTTP version on both passes. Set `MUSEUM_SHOTS` to an external directory to capture screenshots. Use `npm run format` for the web sources.
+The smoke test opens the portable build with desktop and touch controls. It checks full and short timing, cancellation, WAV download, the Web Audio buffer, 3D controls, loading, gameplay, retry, BASIC input, painting, calculator input and reset. Set `MUSEUM_ALL_3D=1` to exercise WebGL in all seven rooms. Set `MUSEUM_URL` to test an HTTP version on both passes. Set `MUSEUM_SHOTS` to an external directory to capture screenshots. Use `npm run format` for the web sources.
 
 To check the final audio signal in an iPad-sized touch browser, serve the site with `npm run dev` and use the local URL it prints. Run the following in a second terminal.
 

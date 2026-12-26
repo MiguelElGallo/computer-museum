@@ -51,9 +51,11 @@ if sys.platform == "darwin":
     if any(d.use for d in prefs.devices):
         sc.cycles.device = "GPU"
 
-machine = next((name for name in ("c64", "amiga", "dtk", "ti", "kaypro") if name in args), "atari")
+machine = next(
+    (name for name in ("c64", "amiga", "dtk", "ti", "kaypro", "performa") if name in args), "atari"
+)
 disk_room = machine != "atari"
-if machine in ("dtk", "kaypro"):
+if machine in ("dtk", "kaypro", "performa"):
     import importlib
 
     hardware = importlib.import_module(machine)
@@ -67,7 +69,7 @@ if disk_room:
 
     OUT = OUT / machine
     OUT.mkdir(exist_ok=True, parents=True)
-    if machine not in ("dtk", "kaypro"):
+    if machine not in ("dtk", "kaypro", "performa"):
         importlib.import_module(machine).build()
 else:
     xe = group("Atari • 65XE", atari.build, (-0.056, -0.146, 0), 0.018)
@@ -269,6 +271,7 @@ def rig():
     wall = mat(
         "Mineral paint",
         {
+            "performa": "272441",
             "kaypro": "3c2220",
             "ti": "192f22",
             "dtk": "18243b",
@@ -317,6 +320,7 @@ def rig():
         14,
         0.23,
         {
+            "performa": (0.50, 0.55, 1),
             "kaypro": (1, 0.46, 0.24),
             "ti": (0.72, 1, 0.43),
             "dtk": (0.36, 0.59, 1),
@@ -334,6 +338,7 @@ def rig():
         1.8,
         0.36,
         {
+            "performa": (0.66, 0.37, 1),
             "kaypro": (1, 0.26, 0.13),
             "ti": (0.55, 0.95, 0.20),
             "dtk": (0.32, 0.54, 1),
@@ -344,7 +349,9 @@ def rig():
     )
     light(
         "CRT spill",
-        (0, -0.024, 0.344) if machine == "dtk" else (-0.012, 0.013, 0.157),
+        {"dtk": (0, -0.024, 0.344), "performa": (0, -0.061, 0.259)}.get(
+            machine, (-0.012, 0.013, 0.157)
+        ),
         (0, -0.25, 0.065),
         0.46,
         0.241,
@@ -370,7 +377,9 @@ def view(which):
     }
     if disk_room:
         settings.update(
-            hardware.cameras if machine in ("dtk", "kaypro") else floppy_room.cameras(machine)
+            hardware.cameras
+            if machine in ("dtk", "kaypro", "performa")
+            else floppy_room.cameras(machine)
         )
     loc, aim, cam.lens, cam.shift_x, cam.shift_y = settings[which]
     # Overscan keeps the composition intact on wide monitors.
@@ -411,7 +420,7 @@ def view(which):
     if disk_room:
         mapping.update(
             hardware.anchors(xy)
-            if machine in ("dtk", "kaypro")
+            if machine in ("dtk", "kaypro", "performa")
             else floppy_room.anchors(machine, xy)
         )
         return mapping
@@ -436,7 +445,15 @@ if "portrait" in args:
     # Show each game's title screen in the room picker. Entering the desk
     # starts at power-on and plays the complete startup sequence.
     sc.frame_set(
-        {"atari": 184, "c64": 166, "amiga": 201, "dtk": 159, "ti": 123, "kaypro": 123}[machine]
+        {
+            "atari": 184,
+            "c64": 166,
+            "amiga": 201,
+            "dtk": 159,
+            "ti": 123,
+            "kaypro": 123,
+            "performa": 147,
+        }[machine]
     )
     if machine == "ti":
         floppy_room.prepare(machine)
@@ -449,6 +466,11 @@ if "portrait" in args:
     if machine == "dtk":
         camera.location = (0.47, -1.32, 0.69)
         target = Vector((0, -0.04, 0.20))
+    if machine == "performa":
+        camera.location = (0.45, -1.12, 0.57)
+        target = Vector((0, -0.034, 0.163))
+        lamp = bpy.data.objects["DriveLED"].active_material.node_tree.nodes["Principled BSDF"]
+        lamp.inputs["Emission Strength"].default_value = 9
     if machine == "kaypro":
         camera.location = (0.49, -1.03, 0.54)
         target = Vector((0, 0.012, 0.114))

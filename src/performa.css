@@ -1,0 +1,50 @@
+[data-room='performa'] .drive-lamp {
+  height: 0.52%;
+  aspect-ratio: 1;
+  background: #d3ff96;
+  box-shadow:
+    0 0 3px #beff72,
+    0 0 7px 2px #adff65ab;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+[data-room='performa']:is([data-view='deck'], [data-view='play']) .drive-lamp {
+  height: 1.24%;
+}
+[data-room='performa'] #piano {
+  transform: translate(-50%, -50%);
+  max-width: 5vh;
+}
+[data-room='performa'][data-view='deck'] #piano {
+  max-width: 10vh;
+}
+[data-room='performa'][data-view='deck'] #scene {
+  overflow: clip;
+}
+[data-mode='desktop'][data-view='play'] #glass {
+  cursor: none;
+  touch-action: none;
+}
+[data-room='performa'] .intro h1 {
+  font-size: clamp(25px, min(4.65vw, 8vh), 78px);
+  max-width: 6.7em;
+  text-wrap: balance;
+}
+@media (max-aspect-ratio: 11/10) {
+  [data-room='performa'] .intro h1 {
+    font-size: min(7.5vw, 5.4dvh);
+    max-width: none;
+  }
+  [data-room='performa'][data-view='desk'] #scene {
+    height: min(117vw, 55%);
+    transform: translate(-56%, -50%);
+  }
+  [data-room='performa'][data-view='deck'] #scene {
+    transform: translate(-51.5%, -50%);
+    height: min(91vw, 66%);
+  }
+  [data-room='performa'][data-view='play'] #scene {
+    height: min(122vw, 75%);
+    top: 46%;
+  }
+}

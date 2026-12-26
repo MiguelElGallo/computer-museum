@@ -26,6 +26,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // here and below are in metres, after Blender's Z-up to glTF Y-up conversion.
 const rooms = {
   atari: { file: 'exhibit.glb', target: [0, 0.107, -0.049], eye: [0.32, 0.62, 1.15] },
+  performa: { file: 'performa.glb', target: [0, 0.141, 0.011], eye: [0.48, 0.71, 1.46] },
   kaypro: { file: 'kaypro.glb', target: [0, 0.11, -0.035], eye: [0.46, 0.61, 1.28] },
   ti: { file: 'ti.glb', target: [0, 0.1, -0.043], eye: [0.33, 0.67, 1.23] },
   c64: { file: 'c64.glb', target: [0.007, 0.095, -0.046], eye: [0.372, 0.67, 1.25] },
@@ -71,6 +72,9 @@ function walnut(model) {
     ['DTK', 0.445, 0.41, -0.205],
     ['Enhanced_keyboard', 0.465, 0.18],
     ['Sony', 0.345, 0.289, -0.154],
+    ['Performa_400', 0.31, 0.388, -0.194],
+    ['Apple_keyboard_II', 0.405, 0.151],
+    ['Apple_mouse', 0.058, 0.095],
     ['Kaypro_10', 0.456, 0.33, -0.165],
     ['Kaypro_keyboard', 0.456, 0.202],
     ['TI-99', 0.377, 0.256],
@@ -233,6 +237,7 @@ function createDrive(model, machine) {
   if (machine === 'dtk') return activityLamp(model, 'DriveLED', 'HDD', 0xff320c);
   if (machine === 'ti') return cartridgeTransport(model);
   if (machine === 'kaypro') return kayproLights(model);
+  if (machine === 'performa') return activityLamp(model, 'DriveLED', 'power', 0x9cff43);
   return floppyTransport(model, machine);
 }
 
