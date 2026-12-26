@@ -22,6 +22,7 @@ try {
   const atlas = await page.evaluate(async (machine) => {
     const { createDisplay } = await import('/src/display.js');
     const { games, createMedia } = await import('/src/games.js');
+    const mac = machine === 'performa' ? (await import('/src/mac-desktop.js')).createDesktop() : null;
     const programming = machine === 'kaypro';
     const terminal = programming ? (await import('/src/kaypro.js')).createTerminal() : null;
     const { createArcadeAudio, loadMusic } = await import('/src/arcade-audio.js');
@@ -32,11 +33,12 @@ try {
     const display = createDisplay(glass, machine);
     const cues = [];
     let clock = 0;
-    const game = programming
-      ? null
-      : games[machine].createGame(display.game, tape.decode(), (type, value) =>
-          cues.push({ time: clock, type, value }),
-        );
+    const game =
+      programming || mac
+        ? null
+        : games[machine].createGame(display.game, tape.decode(), (type, value) =>
+            cues.push({ time: clock, type, value }),
+          );
     // Firefly uses the same left/right controls as a visitor. Signed frame
     // counts at 15 fps carry it across the first two ponds.
     const hops = [
@@ -51,6 +53,22 @@ try {
       [85, 7],
       [94, -5],
     ];
+    const path = [
+      [150, 401, 329],
+      [167, 84, 203],
+      [182, 379, 281],
+      [196, 439, 234],
+      [210, 259, 234],
+      [224, 439, 375],
+    ];
+    const session =
+      mac ||
+      (terminal && {
+        draw(ctx, now) {
+          terminal.draw(ctx, '', now);
+        },
+      });
+    const destination = programming ? 'basic' : mac ? 'desktop' : 'game';
     const activity = [];
     const atlas = document.createElement('canvas');
     atlas.width = 320 * 16;
@@ -58,8 +76,23 @@ try {
     const ctx = atlas.getContext('2d');
     for (let i = 0; i < 256; i++) {
       const t = i / 15 - 2;
-      if (machine === 'dtk' || programming) activity.push(t >= 0 && tape.progress(t).active);
-      const mode = t < 0 ? 'ready' : t < tape.duration ? 'loading' : programming ? 'basic' : 'game';
+      if (machine === 'dtk' || programming || mac) activity.push(t >= 0 && tape.progress(t).active);
+      const mode = t < 0 ? 'ready' : t < tape.duration ? 'loading' : destination;
+      // Open Calculator, then work out 6 × 7 using its on-screen buttons.
+      if (mode === 'desktop') {
+        for (let j = 1; j < path.length; j++) {
+          const [start, x, y] = path[j - 1];
+          const [end, u, v] = path[j];
+          if (i <= start || i > end) continue;
+          const p = (i - start) / (end - start);
+          mac.pointer('move', x + (u - x) * p, y + (v - y) * p);
+          if (i === end) {
+            mac.pointer('down', u, v);
+            mac.pointer('up', u, v);
+          }
+        }
+        if (i === 240 && mac.result !== '42') throw Error('Calculator sequence failed.');
+      }
       if (mode === 'game') {
         clock = t - tape.duration;
         const fly = clock - 1.6;
@@ -79,16 +112,12 @@ try {
         } else game.update(1 / 15, fly >= 0 && fly % 0.8 < 0.4, axis);
         game.render();
       }
-      display.draw(mode, t, tape, (1000 * i) / 15, {
-        draw(ctx, now) {
-          terminal.draw(ctx, '', now);
-        },
-      });
+      display.draw(mode, t, tape, (1000 * i) / 15, session);
       ctx.drawImage(glass, 320 * (i % 16), 240 * Math.floor(i / 16), 320, 240);
     }
     const png = atlas.toDataURL('image/png').split(',')[1];
     if (machine === 'atari') return { png };
-    if (programming) return { png, activity };
+    if (programming || mac) return { png, activity };
     // Render the live Web Audio voices offline on the same timeline as the screen.
     const duration = 15 - tape.duration;
     const offline = new OfflineAudioContext(1, Math.round(duration * 48000), 48000);

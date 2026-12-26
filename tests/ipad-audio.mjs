@@ -1,5 +1,5 @@
 // MUSEUM_URL=https://miguelelgallo.github.io/computer-museum/ node tests/ipad-audio.mjs
-// Set MUSEUM_INTERRUPT=1 to suspend Web Audio during Kaypro, TI, DTK and Amiga loads.
+// Set MUSEUM_INTERRUPT=1 to suspend Web Audio during Performa, Kaypro, TI, DTK and Amiga loads.
 // This measures browser output. iPadOS audio routing and speakers require a real device.
 import assert from 'node:assert/strict';
 import { devices, webkit, chromium } from 'playwright';
@@ -72,13 +72,17 @@ async function checkRoom(room) {
   try {
     await page.goto(url, { waitUntil: 'networkidle' });
     await page.tap('a[href="#' + room + '"]');
-    await page.tap('#load');
+    if (room === 'performa') {
+      await page.tap('[data-angle=deck]');
+      await page.waitForSelector('body[data-view=deck]');
+      await page.tap('#piano');
+    } else await page.tap('#load');
     await measure('loading', 0, 'loading');
     await page.tap('#sound');
     await measure('muted', await mark(), 'loading', true);
     await page.tap('#sound');
     await measure('restored', await mark(), 'loading');
-    if (interrupt && ['amiga', 'dtk', 'ti', 'kaypro'].includes(room)) {
+    if (interrupt && ['amiga', 'dtk', 'ti', 'kaypro', 'performa'].includes(room)) {
       // Simulate an interruption without changing any system audio settings.
       await page.evaluate(() => window.audioProbe.ctx.suspend());
       await page.waitForSelector('#resumeAudio');
@@ -95,6 +99,17 @@ async function checkRoom(room) {
       await page.tap('#basicForm button[type=submit]');
       assert.match(await page.textContent('#basicLog'), /\n\s*42\s*\nOk\s*$/);
       await measure('BASIC prompt', start, 'basic', true);
+    } else if (room === 'performa') {
+      await page.waitForSelector('body[data-mode=desktop][data-view=play] #glass');
+      const rect = await page.locator('#glass').boundingBox();
+      assert.ok(
+        Math.abs(rect.x + rect.width / 2 - page.viewportSize().width / 2) < 3,
+        'Focusing the display switch must not scroll the desktop off screen',
+      );
+      const start = await mark();
+      await page.tap('#glass'); // The center of the CRT lands in the open painting.
+      await page.waitForSelector('#glass[aria-label*="Paint"][aria-label*="modified"]');
+      await measure('desktop', start, 'desktop', true);
     } else {
       await page.waitForSelector('body[data-mode=game][data-view=play]');
       const playStart = await mark();
@@ -131,7 +146,7 @@ async function checkRoom(room) {
 
 try {
   console.log(engine.name(), browser.version(), 'with iPad Pro 11 touch emulation', url);
-  for (const room of ['kaypro', 'ti', 'dtk', 'amiga', 'c64', 'atari']) await checkRoom(room);
+  for (const room of ['performa', 'kaypro', 'ti', 'dtk', 'amiga', 'c64', 'atari']) await checkRoom(room);
 } finally {
   await browser.close();
 }

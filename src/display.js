@@ -1,4 +1,5 @@
 import atariMaps from './angles.json';
+import { drawPerforma } from './performa.js';
 import { drawKaypro } from './kaypro.js';
 import { drawCartridge } from './cartridge.js';
 import { drawHdd } from './hdd.js';
@@ -85,8 +86,8 @@ export function fittings(container, glass, hubs, key) {
     const w = container.clientWidth,
       h = container.clientHeight;
     if (!w || !h) return;
-    // The Kaypro's integrated CRT stays in frame in the front panel view.
-    glass.hidden = angle === 'deck' && crt[0][0][1] < 0;
+    // Keep an integrated or stacked monitor live when part of it is visible.
+    glass.hidden = angle === 'deck' && crt[1][16][1] < 0;
     if (!glass.hidden) project(glass, mask(glass, crt), w, h);
     hubs.forEach((canvas, i) => {
       canvas.hidden = !reels || angle === 'play';
@@ -141,7 +142,7 @@ export function fittings(container, glass, hubs, key) {
         power.style.top = row.power[1] * 100 + '%';
       }
       const pos = state?.drive === 'DF0:' ? row.system : row.activity;
-      lamp.hidden = !(pos && state?.active && (angle !== 'play' || row.power));
+      lamp.hidden = !(pos && state?.active && pos[1] >= 0 && pos[1] <= 1);
       if (!lamp.hidden) {
         lamp.style.left = pos[0] * 100 + '%';
         lamp.style.top = pos[1] * 100 + '%';
@@ -171,8 +172,17 @@ const glyphs = {
 };
 
 export function createDisplay(canvas, machine = 'atari') {
+  const mac = machine === 'performa';
+  // Leave a black margin around the 640×480 active area for the curved glass.
+  canvas.width = mac ? 712 : 960;
+  canvas.height = mac ? 558 : 720;
   const ctx = canvas.getContext('2d', { alpha: false });
   const game = document.createElement('canvas');
+  if (mac) {
+    game.width = 640;
+    game.height = 480;
+  }
+  const screen = mac ? game.getContext('2d', { alpha: false }) : null;
   const glare = document.createElement('canvas');
   glare.width = 960;
   glare.height = 720;
@@ -209,15 +219,26 @@ export function createDisplay(canvas, machine = 'atari') {
     ctx.shadowBlur = 0;
   }
   let last;
-  function draw(mode, time, tape, now, promptSession) {
+  function draw(mode, time, tape, now, session) {
     const cursor = now % 1050 < 690;
     const prompt = mode === 'loading' ? 'CLOAD' : '';
     const stamp = mode + ':' + cursor + ':' + document.body.dataset.view;
     if (mode === 'ready' && stamp === last) return;
     last = stamp;
     ctx.imageSmoothingEnabled = false;
+    if (mac) {
+      if (mode === 'desktop') session.draw(screen);
+      else drawPerforma(screen, mode === 'ready' ? -1 : time);
+      ctx.fillStyle = '#11131a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(game, 36, 39);
+      ctx.globalAlpha = 0.42;
+      ctx.drawImage(glare, 0, 0, canvas.width, canvas.height);
+      ctx.globalAlpha = 1;
+      return;
+    }
     if (mode === 'basic') {
-      promptSession.draw(ctx, now);
+      session.draw(ctx, now);
     } else if (machine === 'kaypro') {
       drawKaypro(ctx, mode === 'ready' ? -1 : time);
     } else if (mode === 'game') {

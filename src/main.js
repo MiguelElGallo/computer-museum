@@ -2,6 +2,8 @@ import { asset } from './asset.js';
 import './style.css';
 import './gallery.css';
 import './kaypro.css';
+import './performa.css';
+import { macSession } from './mac-session.js';
 import { basicPrompt } from './prompt.js';
 import { rooms, prepareViews, createTransport } from './rooms.js';
 import { encodeWav } from './tape.js';
@@ -19,6 +21,7 @@ const body = document.body,
 let display, machine, room, preloads, driveState, cuts, photo;
 const deck = fittings(scene, glass, all('#reels canvas'), $('#piano'));
 const transport = createTransport(scene);
+const mac = macSession(glass, $('#stage'));
 const promptSession = basicPrompt($('#basicForm'), $('#basicLog'));
 const audio = createSound((blocked) => {
   $('#resumeAudio').hidden = !blocked;
@@ -61,6 +64,7 @@ function route() {
   notes.close();
   audio.stop();
   promptSession.reset();
+  mac.reset();
   viewer?.dispose();
   viewer = null;
   camera = 'desk';
@@ -163,12 +167,15 @@ function icon(button, name, label) {
 }
 function updateLabels() {
   $('#progress').hidden = mode !== 'loading';
-  $('#gameTools').hidden = mode !== 'game' && mode !== 'basic';
+  $('#gameTools').hidden = mode === 'ready' || mode === 'loading';
   promptSession.show(mode === 'basic' && camera === 'play');
   $('#gameTools .hint').hidden = mode === 'basic' && camera === 'play';
   $('#explore').hidden = camera !== 'orbit';
   $('#piano').disabled = mode !== 'ready';
-  if (mode === 'basic') {
+  if (mode === 'desktop') {
+    $('#gameTools .hint').textContent =
+      camera === 'play' ? 'Draw or open an app in Launcher' : 'Choose Screen to use the Mac';
+  } else if (mode === 'basic') {
     $('#gameTools .hint').textContent = 'Choose Screen to type in BASIC';
   } else if (mode === 'game' && camera === 'deck') {
     $('#gameTools .hint').textContent = 'Choose Screen to play ' + room.title;
@@ -252,6 +259,7 @@ async function setView(next) {
 function ready() {
   audio.stop();
   promptSession.reset();
+  mac.reset();
   resetInput();
   automatic = pressed = false;
   game = driveState = null;
@@ -314,6 +322,16 @@ function loading() {
     }[phase];
   while (automatic && cuts.length && elapsed >= cuts[0][0]) setView(cuts.shift()[1]);
   if (phase === 'done') {
+    if (machine === 'performa') {
+      audio.stop();
+      mode = 'desktop';
+      mac.start();
+      if (!notes.open) $('#stage').focus({ preventScroll: true });
+      updateLabels();
+      setView('play');
+      announce('System 7 ready. Drag on the picture to paint or choose an app from Launcher.');
+      return;
+    }
     if (machine === 'kaypro') {
       audio.stop();
       mode = 'basic';
@@ -383,7 +401,9 @@ function frame(now) {
     }
     if (redraw) game.render();
   }
-  if ((mode === 'game' && camera !== 'orbit') || now - previousDraw > 33) {
+  if (mode === 'desktop') {
+    if (mac.changed) display.draw(mode, elapsed, tape, now, mac);
+  } else if ((mode === 'game' && camera !== 'orbit') || now - previousDraw > 33) {
     display.draw(mode, elapsed, tape, now, promptSession);
     previousDraw = now;
   }
@@ -461,6 +481,10 @@ document.addEventListener('fullscreenchange', () => {
 window.addEventListener('keydown', (e) => {
   if (!room || notes.open || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.defaultPrevented) return;
+  if (mode === 'desktop' && mac.key(e)) {
+    e.preventDefault();
+    return;
+  }
   if (mode === 'basic' && e.code !== 'Escape') {
     promptSession.key(e);
     return;

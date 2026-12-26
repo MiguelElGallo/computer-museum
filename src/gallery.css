@@ -58,7 +58,7 @@ a:focus-visible {
 }
 .rooms {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: clamp(14px, 1.35vw, 28px);
   margin-top: clamp(28px, 5vh, 68px);
 }
@@ -82,6 +82,9 @@ a:focus-visible {
 }
 .rooms a:nth-child(6) {
   --accent: #ffac88;
+}
+.rooms a:nth-child(7) {
+  --accent: #e4afff;
 }
 .print {
   position: relative;
@@ -123,7 +126,7 @@ a:focus-visible {
 }
 .rooms h2 {
   margin-top: 0.26em;
-  font-size: clamp(16px, 1.49vw, 25px);
+  font-size: clamp(16px, 1.31vw, 23px);
   font-weight: 610;
   letter-spacing: -0.045em;
 }
@@ -161,24 +164,30 @@ a:focus-visible {
     transform: scale(1.035);
   }
 }
-@media (min-width: 681px) and (max-width: 1090px) and (aspect-ratio > 1/1) {
+@media (min-width: 681px) and (max-width: 1240px) and (aspect-ratio > 1/1) {
   #gallery {
     width: min(100%, max(660px, 108vh));
   }
   .rooms {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
     row-gap: 22px;
     margin-top: 20px;
   }
+  .rooms a {
+    grid-column: span 2;
+  }
+  .rooms a:nth-child(5) {
+    grid-column: 2 / span 2;
+  }
   .print img {
-    aspect-ratio: 1.55;
+    aspect-ratio: 1.5;
     object-fit: cover;
   }
   .caption {
     padding-top: 10px;
   }
   .rooms h2 {
-    font-size: 2.25vw;
+    font-size: clamp(16px, min(1.8vw, 2.4vh), 20px);
   }
 }
 @media (max-width: 680px), (max-aspect-ratio: 1/1) {
@@ -256,10 +265,10 @@ a:focus-visible {
     max-width: none;
   }
   .rooms a {
-    padding: 1.05vh 0;
+    padding: 0.9vh 0;
   }
   .print {
-    width: min(28%, 13.1vh);
+    width: min(28%, 11.6vh);
   }
   .print img {
     aspect-ratio: 1.3;
@@ -267,10 +276,10 @@ a:focus-visible {
 }
 @media (max-width: 680px) and (orientation: portrait) {
   .rooms a {
-    padding: clamp(8px, 1.05dvh, 15px) 0;
+    padding: clamp(6px, 0.82dvh, 14px) 0;
   }
   .print {
-    width: min(33%, 12dvh);
+    width: min(33%, 10dvh);
   }
   .print img {
     aspect-ratio: 1.24;
@@ -284,7 +293,7 @@ a:focus-visible {
     gap: 3vw;
   }
   .print {
-    width: 36%;
+    width: min(36%, 10dvh);
   }
 }
 .drive-lamp {
@@ -306,6 +315,7 @@ a:focus-visible {
 #notes-amiga,
 #notes-dtk,
 #notes-ti,
+#notes-performa,
 #notes-kaypro {
   margin-bottom: 20px;
 }

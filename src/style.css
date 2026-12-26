@@ -104,7 +104,9 @@ main {
 }
 #stage {
   background: #0d1010;
+  /* Oversized camera images must stay centred when a hotspot gets focus. */
   overflow: hidden;
+  overflow: clip;
 }
 #scene {
   position: absolute;

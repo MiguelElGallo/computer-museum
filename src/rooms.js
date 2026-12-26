@@ -2,6 +2,7 @@ import { asset } from './asset.js';
 import regions from './motion.json';
 import c64Views from './c64-angles.json';
 import amigaViews from './amiga-angles.json';
+import performaViews from './performa-angles.json';
 import kayproViews from './kaypro-angles.json';
 import tiViews from './ti-angles.json';
 import dtkViews from './dtk-angles.json';
@@ -116,6 +117,23 @@ export const rooms = {
     play: 'Kaypro 10 green monochrome display',
     cuts: [[2.05, 'play']],
     views: kayproViews,
+  },
+  performa: {
+    name: 'Macintosh Performa 400',
+    title: 'System 7.0.1P',
+    short: 'Mac',
+    year: 1992,
+    spec: 'Apple · 16 MHz 68030',
+    medium: 'hard drive',
+    icon: 'hdd',
+    angle: 'Case',
+    detail: '80 MB SCSI',
+    action: 'Start Macintosh',
+    desk: 'Apple Macintosh Performa 400 with a 14-inch display, Apple Keyboard II and mouse',
+    deck: 'Front of the Performa 400 and the power switch on the monitor',
+    play: 'Macintosh color display',
+    cuts: [[1.3, 'play']],
+    views: performaViews,
   },
 };
 export function prepareViews(machine) {
