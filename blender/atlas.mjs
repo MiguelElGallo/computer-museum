@@ -23,6 +23,7 @@ try {
     const { createDisplay } = await import('/src/display.js');
     const { games, createMedia } = await import('/src/games.js');
     const mac = machine === 'performa' ? (await import('/src/mac-desktop.js')).createDesktop() : null;
+    const story = machine === 'se' ? (await import('/src/se-screen.js')).createAdventure() : null;
     const programming = machine === 'kaypro';
     const terminal = programming ? (await import('/src/kaypro.js')).createTerminal() : null;
     const { createArcadeAudio, loadMusic } = await import('/src/arcade-audio.js');
@@ -34,7 +35,7 @@ try {
     const cues = [];
     let clock = 0;
     const game =
-      programming || mac
+      programming || mac || story
         ? null
         : games[machine].createGame(display.game, tape.decode(), (type, value) =>
             cues.push({ time: clock, type, value }),
@@ -63,12 +64,13 @@ try {
     ];
     const session =
       mac ||
+      story ||
       (terminal && {
         draw(ctx, now) {
           terminal.draw(ctx, '', now);
         },
       });
-    const destination = programming ? 'basic' : mac ? 'desktop' : 'game';
+    const destination = story ? 'story' : programming ? 'basic' : mac ? 'desktop' : 'game';
     const activity = [];
     const atlas = document.createElement('canvas');
     atlas.width = 320 * 16;
@@ -76,7 +78,8 @@ try {
     const ctx = atlas.getContext('2d');
     for (let i = 0; i < 256; i++) {
       const t = i / 15 - 2;
-      if (machine === 'dtk' || programming || mac) activity.push(t >= 0 && tape.progress(t).active);
+      if (machine === 'dtk' || programming || mac || story)
+        activity.push(t >= 0 && tape.progress(t).active);
       const mode = t < 0 ? 'ready' : t < tape.duration ? 'loading' : destination;
       // Open Calculator, then work out 6 × 7 using its on-screen buttons.
       if (mode === 'desktop') {
@@ -92,6 +95,11 @@ try {
           }
         }
         if (i === 240 && mac.result !== '42') throw Error('Calculator sequence failed.');
+      }
+      if (mode === 'story') {
+        if (i === 171) story.submit('TUNE');
+        if (i === 202) story.submit('EAST');
+        if (i === 228) story.submit('LISTEN');
       }
       if (mode === 'game') {
         clock = t - tape.duration;
@@ -117,7 +125,7 @@ try {
     }
     const png = atlas.toDataURL('image/png').split(',')[1];
     if (machine === 'atari') return { png };
-    if (programming || mac) return { png, activity };
+    if (programming || mac || story) return { png, activity };
     // Render the live Web Audio voices offline on the same timeline as the screen.
     const duration = 15 - tape.duration;
     const offline = new OfflineAudioContext(1, Math.round(duration * 48000), 48000);

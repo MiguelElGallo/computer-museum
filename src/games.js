@@ -1,3 +1,4 @@
+import { createSE } from './se-boot.js';
 import { createPerforma } from './performa.js';
 import { createKaypro } from './kaypro.js';
 import { createTape } from './tape.js';
@@ -14,6 +15,7 @@ export const games = { atari, c64, amiga, dtk, ti };
 
 // The visitor, WAV download and Blender demonstration use the same media.
 export function createMedia(machine, options) {
+  if (machine === 'se') return createSE();
   if (machine === 'performa') return createPerforma();
   if (machine === 'kaypro') return createKaypro();
   const { payload } = games[machine];

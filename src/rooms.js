@@ -2,6 +2,7 @@ import { asset } from './asset.js';
 import regions from './motion.json';
 import c64Views from './c64-angles.json';
 import amigaViews from './amiga-angles.json';
+import seViews from './se-angles.json';
 import performaViews from './performa-angles.json';
 import kayproViews from './kaypro-angles.json';
 import tiViews from './ti-angles.json';
@@ -134,6 +135,23 @@ export const rooms = {
     play: 'Macintosh color display',
     cuts: [[1.3, 'play']],
     views: performaViews,
+  },
+  se: {
+    name: 'Macintosh SE',
+    title: 'The Long Tide',
+    short: 'Mac SE',
+    year: 1987,
+    spec: 'Apple · 8 MHz 68000',
+    medium: 'hard drive',
+    icon: 'hdd',
+    angle: 'Case',
+    detail: '20 MB SCSI',
+    action: 'Open story',
+    desk: 'Apple Macintosh SE with the Apple Standard Keyboard and a one-button ADB mouse',
+    deck: 'Macintosh SE disk activity light and 800K floppy drive',
+    play: 'Macintosh SE nine-inch black-and-white display',
+    cuts: [[1.1, 'play']],
+    views: seViews,
   },
 };
 export function prepareViews(machine) {

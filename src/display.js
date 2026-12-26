@@ -1,4 +1,5 @@
 import atariMaps from './angles.json';
+import { drawSE } from './se-boot.js';
 import { drawPerforma } from './performa.js';
 import { drawKaypro } from './kaypro.js';
 import { drawCartridge } from './cartridge.js';
@@ -172,15 +173,16 @@ const glyphs = {
 };
 
 export function createDisplay(canvas, machine = 'atari') {
-  const mac = machine === 'performa';
-  // Leave a black margin around the 640×480 active area for the curved glass.
-  canvas.width = mac ? 712 : 960;
-  canvas.height = mac ? 558 : 720;
+  const compact = machine === 'se';
+  const mac = compact || machine === 'performa';
+  // Leave a black margin around each Mac's native raster for the curved glass.
+  canvas.width = compact ? 562 : mac ? 712 : 960;
+  canvas.height = compact ? 404 : mac ? 558 : 720;
   const ctx = canvas.getContext('2d', { alpha: false });
   const game = document.createElement('canvas');
   if (mac) {
-    game.width = 640;
-    game.height = 480;
+    game.width = compact ? 512 : 640;
+    game.height = compact ? 342 : 480;
   }
   const screen = mac ? game.getContext('2d', { alpha: false }) : null;
   const glare = document.createElement('canvas');
@@ -227,11 +229,12 @@ export function createDisplay(canvas, machine = 'atari') {
     last = stamp;
     ctx.imageSmoothingEnabled = false;
     if (mac) {
-      if (mode === 'desktop') session.draw(screen);
+      if (mode === 'desktop' || mode === 'story') session.draw(screen, now);
+      else if (compact) drawSE(screen, mode === 'ready' ? -1 : time);
       else drawPerforma(screen, mode === 'ready' ? -1 : time);
       ctx.fillStyle = '#11131a';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(game, 36, 39);
+      ctx.drawImage(game, (canvas.width - game.width) / 2, (canvas.height - game.height) / 2);
       ctx.globalAlpha = 0.42;
       ctx.drawImage(glare, 0, 0, canvas.width, canvas.height);
       ctx.globalAlpha = 1;

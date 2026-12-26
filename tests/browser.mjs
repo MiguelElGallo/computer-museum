@@ -14,6 +14,7 @@ const machines = [
   { room: 'ti', duration: 5.4 },
   { room: 'kaypro', duration: 6 },
   { room: 'performa', duration: 7 },
+  { room: 'se', duration: 6.5 },
 ];
 if (out) mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
@@ -81,6 +82,9 @@ async function exercise(phone) {
   async function gallery() {
     await page.waitForSelector('body[data-room="rooms"]', { state: 'attached' });
     for (const { room } of machines) await page.waitForSelector(`a[href="#${room}"]`);
+    const portraits = page.locator('#gallery img[data-portrait]');
+    assert.equal(await portraits.count(), 8);
+    await portraits.evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
   }
   async function downloadSound(duration) {
     const pending = page.waitForEvent('download');
@@ -106,18 +110,18 @@ async function exercise(phone) {
     await wait('ready', 'desk');
     assert.equal(await page.locator('#orbit canvas').count(), 0);
   }
-  async function programKaypro() {
-    async function enter(line) {
-      await click('#basicInput');
-      if (phone) {
-        await page.fill('#basicInput', line);
-        await click('#basicForm button[type=submit]');
-      } else {
-        await page.keyboard.type(line);
-        await page.keyboard.press('Enter');
-      }
-      assert.equal(await page.inputValue('#basicInput'), '');
+  async function enter(line) {
+    await click('#basicInput');
+    if (phone) {
+      await page.fill('#basicInput', line);
+      await click('#basicForm button[type=submit]');
+    } else {
+      await page.keyboard.type(line);
+      await page.keyboard.press('Enter');
     }
+    assert.equal(await page.inputValue('#basicInput'), '');
+  }
+  async function programKaypro() {
     await wait('basic', 'play');
     await page.waitForSelector('#basicForm');
     assert.equal(await page.locator('body.playing').count(), 0);
@@ -195,6 +199,45 @@ async function exercise(phone) {
     await select(432, 366); // Undo
     await expectScreen(/Paint(?!.*modified)/);
   }
+  async function readStory() {
+    await wait('story', 'play');
+    await page.waitForSelector('#basicInput');
+    await page.waitForSelector('#storyChoices button');
+    const choices = page.locator('#storyChoices button');
+    const log = () => page.textContent('#basicLog');
+    assert.match(await log(), /Lantern Room/);
+    assert.match(await log(), /1987/);
+    assert.deepEqual(await choices.allTextContents(), ['TUNE', 'EAST', 'WEST']);
+    await shot('se-opening');
+    // Both the native command field and the suggested actions advance the same story.
+    await enter('tune');
+    assert.match(await log(), /2017/);
+    async function chooseFirst(command) {
+      assert.equal(await choices.first().textContent(), command);
+      await click('#storyChoices button:first-of-type');
+    }
+    await chooseFirst('EAST');
+    assert.match(await log(), /Ferry Pier/);
+    await shot('se-pier');
+    await click('[data-angle=deck]');
+    await wait('story', 'deck');
+    assert.equal(await page.isVisible('#basicForm'), false);
+    assert.equal(await page.isVisible('.drive-lamp'), false);
+    await click('[data-angle=play]');
+    await wait('story', 'play');
+    assert.match(await log(), /Ferry Pier/);
+    for (const command of ['LISTEN', 'TUNE', 'WEST', 'WEST', 'LISTEN', 'EAST', 'TUNE'])
+      await chooseFirst(command);
+    assert.deepEqual(await choices.allTextContents(), ['SCHOOL', 'GARDEN', 'NOTES']);
+    if (phone) await click('#storyChoices button:nth-of-type(2)');
+    else await chooseFirst('SCHOOL');
+    assert.match(await log(), phone ? /apple of autumn/ : /class roll/);
+    assert.match(await log(), /The End/);
+    await shot('se-ending');
+    await chooseFirst('RESTART');
+    assert.deepEqual(await choices.allTextContents(), ['TUNE', 'EAST', 'WEST']);
+    assert.match(await log(), /You keep the light/);
+  }
   await page.goto(target, { waitUntil: 'networkidle' });
   await gallery();
   await shot('gallery');
@@ -213,6 +256,7 @@ async function exercise(phone) {
       ti: 'Firefly',
       kaypro: 'BASIC-80',
       performa: 'System 7.0.1P',
+      se: 'The Long Tide',
     }[room];
     assert.equal(await page.textContent('.tape-label span'), title);
     assert.equal(await page.textContent('#loadTitle'), title);
@@ -246,6 +290,11 @@ async function exercise(phone) {
       assert.equal(await page.textContent('#load span'), 'Start Macintosh');
       assert.equal(await page.textContent('[data-angle=deck] span'), 'Case');
       assert.ok(await page.isVisible('#notes-performa'));
+    }
+    if (room === 'se') {
+      assert.equal(await page.textContent('#load span'), 'Open story');
+      assert.equal(await page.textContent('#formatDetail'), '20 MB SCSI');
+      assert.ok(await page.isVisible('#notes-se'));
     }
     await downloadSound(duration);
     await click('#close');
@@ -302,15 +351,19 @@ async function exercise(phone) {
       await wait('loading', 'play');
       assert.match(await page.textContent('#phase'), /Firefly/);
       assert.equal(await page.locator('.drive-lamp').isVisible(), false);
-    } else if (room === 'kaypro' || room === 'performa') {
+    } else if (room === 'kaypro' || room === 'performa' || room === 'se') {
       await wait('loading', 'play');
-      assert.match(await page.textContent('#phase'), room === 'kaypro' ? /BASIC/ : /System/);
+      const expected = { kaypro: /BASIC/, performa: /System/, se: /Finder|The Long Tide/ };
+      assert.match(await page.textContent('#phase'), expected[room]);
       assert.equal(await page.isVisible('.insertion'), false);
       await shot(prefix + 'loading');
       if (room === 'kaypro') await programKaypro();
+      else if (room === 'se') await readStory();
       else await usePerforma();
       await click('#eject');
       await wait('ready', 'desk');
+      assert.equal(await page.isVisible('#basicForm'), false);
+      assert.equal(await page.isVisible('#storyChoices'), false);
       await click('#back');
       await gallery();
       continue;
