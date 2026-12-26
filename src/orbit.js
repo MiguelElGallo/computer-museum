@@ -26,6 +26,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // here and below are in metres, after Blender's Z-up to glTF Y-up conversion.
 const rooms = {
   atari: { file: 'exhibit.glb', target: [0, 0.107, -0.049], eye: [0.32, 0.62, 1.15] },
+  ti: { file: 'ti.glb', target: [0, 0.1, -0.043], eye: [0.33, 0.67, 1.23] },
   c64: { file: 'c64.glb', target: [0.007, 0.095, -0.046], eye: [0.372, 0.67, 1.25] },
   dtk: { file: 'dtk.glb', target: [0, 0.19, 0.025], eye: [0.48, 0.74, 1.53] },
   amiga: { file: 'amiga.glb', target: [-0.05, 0.084, -0.014], eye: [0.363, 0.723, 1.41] },
@@ -69,6 +70,8 @@ function walnut(model) {
     ['DTK', 0.445, 0.41, -0.205],
     ['Enhanced_keyboard', 0.465, 0.18],
     ['Sony', 0.345, 0.289, -0.154],
+    ['TI-99', 0.377, 0.256],
+    ['Power_adapter', 0.074, 0.095],
     ['Atari', 0.34, 0.225],
     ['Program', 0.131, 0.168],
     ['Spare_compact', 0.1, 0.064],
@@ -163,6 +166,17 @@ function activityLamp(model, name, drive, color) {
     const active = progress?.active && progress.drive === drive;
     material.emissive.copy(active ? lit : idle);
     spill.intensity = active ? 0.000055 : 0;
+  };
+}
+
+function cartridgeTransport(model) {
+  const module = model.getObjectByName('Cartridge');
+  const start = module.position.z;
+  return (progress) => {
+    const z = start - 0.087 * (progress?.game ?? 0);
+    const moved = module.position.z !== z;
+    module.position.z = z;
+    return moved;
   };
 }
 
@@ -281,7 +295,9 @@ export async function createOrbit(container, screenCanvas, machine = 'atari') {
         ? null
         : machine === 'dtk'
           ? activityLamp(model, 'DriveLED', 'HDD', 0xff320c)
-          : floppyTransport(model, machine);
+          : machine === 'ti'
+            ? cartridgeTransport(model)
+            : floppyTransport(model, machine);
     const play = model.getObjectByName('PlayKey');
     const keyHeight = play?.position.y;
     const reels = ['ReelLeft', 'ReelRight'].map((name, i) => {

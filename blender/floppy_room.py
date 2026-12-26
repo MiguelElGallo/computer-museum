@@ -1,14 +1,17 @@
-"""Generate the floppy and hard disk rooms from the shared studio and a machine-specific model."""
+"""Generate the disk and cartridge rooms from the shared studio and a machine-specific model."""
 
 import json
 import subprocess
 from math import pi
 
 import bpy
+import ti
 from mathutils import Vector
 
 
 def cameras(machine):
+    if machine == "ti":
+        return ti.cameras
     if machine == "c64":
         return {
             "desk": ((0.44, -1.16, 0.674), (0.024, -0.024, 0.117), 39, -0.126, -0.007),
@@ -21,6 +24,8 @@ def cameras(machine):
 
 
 def anchors(machine, xy):
+    if machine == "ti":
+        return ti.anchors(xy)
     if machine == "c64":
         return {
             "key": xy(Vector((0.289, -0.197, 0.05))),
@@ -35,8 +40,8 @@ def anchors(machine, xy):
 
 def pose(machine, game, system, lock):
     objects = bpy.data.objects
-    drive = objects["GameDisk"]
-    distance = 0.105 if machine == "c64" else 0.057
+    drive = objects["Cartridge" if machine == "ti" else "GameDisk"]
+    distance = {"c64": 0.105, "amiga": 0.057, "ti": ti.SLIDE}[machine]
     drive.location.y = drive["open_y"] + distance * game
     if machine == "amiga":
         os_disk = objects["SystemDisk"]
@@ -49,7 +54,8 @@ def pose(machine, game, system, lock):
 
 def prepare(machine):
     obj = bpy.data.objects
-    obj["GameDisk"]["open_y"] = obj["GameDisk"].location.y
+    medium = obj["Cartridge" if machine == "ti" else "GameDisk"]
+    medium["open_y"] = medium.location.y
     if machine == "amiga":
         obj["SystemDisk"]["open_x"] = obj["SystemDisk"].location.x
     elif "DriveLever" in obj:
@@ -63,6 +69,8 @@ def shot_sequence(machine, sc, view, title_frame):
     original = sc.camera
     shots = {}
     case, display = ("Case", "RGB") if machine == "dtk" else ("Drive", "Trinitron")
+    if machine == "ti":
+        case = "Module"
     for angle, name in (("desk", "Desk"), ("deck", case), ("play", display)):
         view(angle)
         original.data.shift_x = 0
@@ -81,6 +89,8 @@ def shot_sequence(machine, sc, view, title_frame):
     cuts.append((title_frame - 22, "play"))
     if machine == "dtk":
         cuts = [(1, "desk"), (27, "deck"), (54, "desk"), (79, "play")]
+    if machine == "ti":
+        cuts = [(1, "desk"), (27, "deck"), (47, "desk"), (63, "play")]
     for frame, angle in cuts:
         sc.timeline_markers.new("Shot • " + angle, frame=frame).camera = shots[angle]
     sc.camera = shots["desk"]
@@ -92,6 +102,7 @@ def save(machine, sc, view, project, out):
         "c64": ("Coast 64", 157, 2),
         "amiga": ("Skywake", 193, 3),
         "dtk": ("Volt", 148, 4),
+        "ti": ("Firefly", 112, 5),
     }[machine]
     shot_sequence(machine, sc, view, title_frame)
     bpy.ops.object.select_all(action="DESELECT")
@@ -140,6 +151,7 @@ def save(machine, sc, view, project, out):
         "amiga": [("SystemDisk", 0, 0, 0.9), ("GameDisk", 1, 5.6, 0.9)],
         "c64": [("GameDisk", 1, 0, 0.68), ("DriveLever", 1, 0.70, 0.2)],
         "dtk": [],
+        "ti": [("Cartridge", 1, 0, 0.9)],
     }
     for name, axis, offset, duration in movement[machine]:
         item = bpy.data.objects.get(name)
@@ -151,6 +163,7 @@ def save(machine, sc, view, project, out):
             "SystemDisk": -0.056,
             "GameDisk": 0.057 if machine == "amiga" else 0.105,
             "DriveLever": -pi / 2,
+            "Cartridge": ti.SLIDE,
         }[name]
         getattr(item, prop)[axis] += delta
         item.keyframe_insert(data_path=prop, frame=start + (offset + duration) * 15, index=axis)

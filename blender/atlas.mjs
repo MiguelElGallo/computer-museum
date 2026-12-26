@@ -34,6 +34,20 @@ try {
     const game = createGame(display.game, tape.decode(), (type, value) =>
       cues.push({ time: clock, type, value }),
     );
+    // Firefly uses the same left/right controls as a visitor. Signed frame
+    // counts at 15 fps carry it across the first two ponds.
+    const hops = [
+      [1, 4],
+      [10, 5],
+      [20, -6],
+      [29, -6],
+      [38, 4],
+      [57, -6],
+      [66, -6],
+      [76, 7],
+      [85, 7],
+      [94, -5],
+    ];
     const activity = [];
     const atlas = document.createElement('canvas');
     atlas.width = 320 * 16;
@@ -55,7 +69,11 @@ try {
               : i >= 204 && i <= 210
                 ? -1
                 : 0;
-        game.update(1 / 15, fly >= 0 && fly % 0.8 < 0.4, axis);
+        if (machine === 'ti') {
+          const tick = Math.round(fly * 15);
+          const hop = hops.find(([start, d]) => tick >= start && tick < start + Math.abs(d));
+          game.update(1 / 15, tick === 0, hop ? Math.sign(hop[1]) : 0);
+        } else game.update(1 / 15, fly >= 0 && fly % 0.8 < 0.4, axis);
         game.render();
       }
       display.draw(mode, t, tape, (1000 * i) / 15);

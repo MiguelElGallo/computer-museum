@@ -58,7 +58,7 @@ a:focus-visible {
 }
 .rooms {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: clamp(16px, 1.8vw, 38px);
   margin-top: clamp(28px, 5vh, 68px);
 }
@@ -76,6 +76,9 @@ a:focus-visible {
 }
 .rooms a:nth-child(4) {
   --accent: #90bfff;
+}
+.rooms a:nth-child(5) {
+  --accent: #c1e485;
 }
 .print {
   position: relative;
@@ -117,7 +120,7 @@ a:focus-visible {
 }
 .rooms h2 {
   margin-top: 0.26em;
-  font-size: clamp(20px, 1.99vw, 34px);
+  font-size: clamp(17px, 1.68vw, 29px);
   font-weight: 610;
   letter-spacing: -0.045em;
 }
@@ -127,7 +130,7 @@ a:focus-visible {
   margin-top: 0.65em;
   gap: 0.55em;
   color: var(--soft);
-  font-size: clamp(14px, 1.16vw, 20px);
+  font-size: clamp(13px, 1.05vw, 18px);
 }
 .format svg {
   width: 1.3em;
@@ -138,8 +141,8 @@ a:focus-visible {
   aspect-ratio: 1;
   position: absolute;
   right: 4px;
-  bottom: clamp(34px, 3vw, 58px);
-  width: clamp(21px, 1.95vw, 32px);
+  bottom: clamp(31px, 2.64vw, 46px);
+  width: clamp(18px, 1.68vw, 29px);
   height: auto;
   transition: translate 0.3s;
 }
@@ -155,20 +158,22 @@ a:focus-visible {
     transform: scale(1.035);
   }
 }
-@media (min-width: 681px) and (max-width: 1000px), (min-width: 681px) and (max-aspect-ratio: 9/10) {
+@media (min-width: 681px) and (max-width: 1000px) and (aspect-ratio > 1/1) {
   .rooms {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 32px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    row-gap: 28px;
+  }
+  .rooms a {
+    grid-column: span 2;
+  }
+  .rooms a:nth-child(4) {
+    grid-column: 2 / span 2;
   }
   .rooms h2 {
-    font-size: clamp(24px, 3.5vw, 34px);
-  }
-  .print img {
-    aspect-ratio: 1.32;
-    object-fit: cover;
+    font-size: 2.25vw;
   }
 }
-@media (max-width: 680px) {
+@media (max-width: 680px), (max-aspect-ratio: 1/1) {
   [data-room='rooms'] main {
     padding-top: calc(var(--head) + 92px);
     padding-bottom: max(32px, env(safe-area-inset-bottom));
@@ -235,6 +240,34 @@ a:focus-visible {
     max-width: 26px;
   }
 }
+@media (min-width: 681px) and (max-aspect-ratio: 1/1) {
+  #gallery {
+    width: min(100%, 720px);
+  }
+  #gallery p {
+    max-width: none;
+  }
+  .rooms a {
+    padding: 1.25vh 0;
+  }
+  .print {
+    width: min(29%, 16vh);
+  }
+  .print img {
+    aspect-ratio: 1.3;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .rooms a {
+    padding: clamp(9px, 1.3dvh, 15px) 0;
+  }
+  .print {
+    width: min(36%, 14dvh);
+  }
+  .print img {
+    aspect-ratio: 1.24;
+  }
+}
 @media (max-width: 375px) {
   .arrow {
     display: none;
@@ -263,7 +296,8 @@ a:focus-visible {
 }
 #notes-c64,
 #notes-amiga,
-#notes-dtk {
+#notes-dtk,
+#notes-ti {
   margin-bottom: 20px;
 }
 @media (min-aspect-ratio: 11/10) {
@@ -298,6 +332,23 @@ a:focus-visible {
   }
 }
 
+[data-room='ti'] #piano {
+  transform-origin: center;
+  transform: translate(-50%, -50%) rotate(12deg) scale(1.8, 2);
+}
+[data-room='ti'][data-view='deck'] #piano {
+  transform: translate(-50%, -50%) rotate(20deg) scale(1.55, 2.3);
+}
+@media (max-aspect-ratio: 11/10) {
+  [data-room='ti'][data-view='desk'] #scene {
+    height: min(108vw, 51%);
+    transform: translate(-58%, -50%);
+  }
+  [data-room='ti'][data-view='deck'] #scene {
+    height: min(107vw, 60%);
+    transform: translate(-52%, -50%);
+  }
+}
 [data-room='dtk'] #piano {
   transform: translate(-50%, -50%) rotate(5deg);
   max-width: 3.8vh;
